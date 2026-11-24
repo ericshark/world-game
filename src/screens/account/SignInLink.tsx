@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../../app/AppContext'
-import { HomeScreen } from '../HomeScreen'
-import { Sheet } from '../../ui/Sheet'
+import { SidePanel } from '../../ui/SidePanel'
 
 /** Where an emailed sign-in link lands: spends the link, then shows the account. */
 export function SignInLink({ token }: { token: string }) {
@@ -24,16 +23,14 @@ export function SignInLink({ token }: { token: string }) {
   }, [ready, account, token, navigate])
 
   return (
-    <>
-      <HomeScreen />
-      <Sheet
-        title={problem ? 'Could not sign you in' : 'Signing you in…'}
-        onClose={() => navigate({ name: 'home' }, { replace: true })}
-      >
-        <p className="sheet__text" role={problem ? 'alert' : 'status'}>
-          {problem ?? 'One moment.'}
-        </p>
-      </Sheet>
-    </>
+    <SidePanel
+      title={problem ? 'Could not sign you in' : 'Signing you in…'}
+      backLabel="Home"
+      onBack={() => navigate({ name: 'home' }, { replace: true })}
+    >
+      <p className="sheet__text" role={problem ? 'alert' : 'status'}>
+        {problem ?? 'One moment.'}
+      </p>
+    </SidePanel>
   )
 }

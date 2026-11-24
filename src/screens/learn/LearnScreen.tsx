@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { useApp } from '../../app/AppContext'
 import { useCities } from '../../app/useCities'
 import { useSubdivisionPack } from '../../app/useSubdivisions'
-import { useGlobeShift } from '../../app/useLayoutShift'
 import { cityKey } from '../../geo/cities'
 import { REGIONS } from '../../geo/countries'
 import { SUB_PACKS, subPackMeta, type SubPackId } from '../../geo/subdivisions'
@@ -27,7 +26,7 @@ import {
   worldKnowledge,
 } from '../../game/profile/review'
 import { Choice } from '../../ui/controls'
-import { Icon } from '../../ui/Icon'
+import { SidePanel } from '../../ui/SidePanel'
 import { formatDue } from './format'
 
 type Track = 'countries' | 'cities' | 'subdivisions'
@@ -44,7 +43,6 @@ export function LearnScreen({ onClose }: { onClose: () => void }) {
     error: subError,
     retry: retrySub,
   } = useSubdivisionPack(subPackId, track === 'subdivisions')
-  useGlobeShift({ x: -0.15, y: 0 }, { x: 0, y: 0.22 })
 
   const curriculum = useMemo(() => buildCurriculum(geo), [geo])
   const cityDecks = useMemo(() => (cities ? buildCityDecks(geo, cities) : []), [geo, cities])
@@ -66,89 +64,83 @@ export function LearnScreen({ onClose }: { onClose: () => void }) {
   const packProg = subPack ? subPackProgress(places, subPackId, subPack.playableIds) : null
 
   return (
-    <div className="screen screen--passport">
-      <section className="panel passport" aria-labelledby="learn-title">
-        <header className="passport__header">
-          <div>
-            <p className="eyebrow">Your course</p>
-            <h1 className="passport__rank" id="learn-title">
-              Learn the world
-            </h1>
-          </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            <Icon name="close" />
-          </button>
-        </header>
-
-        <div className="stat-tiles">
-          <div className="tile">
-            <p className="tile__value">{knowledge}%</p>
-            <p className="tile__label">World knowledge</p>
-          </div>
-          <div className="tile">
-            <p className="tile__value">{known}</p>
-            <p className="tile__label">Learned</p>
-          </div>
-          <div className="tile">
-            <p className="tile__value">{expert}</p>
-            <p className="tile__label">Expert</p>
-          </div>
+    <SidePanel
+      title="Learn the world"
+      subtitle="Spaced-repetition lessons, reviews, and regional exams."
+      badge={`${knowledge}% mastery`}
+      backLabel="Home"
+      onBack={onClose}
+      wide
+    >
+      <div className="stat-tiles">
+        <div className="tile">
+          <p className="tile__value">{knowledge}%</p>
+          <p className="tile__label">World knowledge</p>
         </div>
-        <p className="passport__hint">
-          World knowledge counts a country fully only once you still remember it weeks later. Expert
-          means you have kept finding and naming it for two weeks or more.
-        </p>
-
-        <div className="learn-actions">
-          <button
-            type="button"
-            className="button button--primary"
-            disabled={due === 0}
-            onClick={() => open('review')}
-          >
-            {due > 0 ? `Review ${due} due` : 'No reviews due'}
-          </button>
-          {due === 0 && upcoming !== null && (
-            <span className="learn-actions__note">Next {formatDue(upcoming, now)}</span>
-          )}
-          <button
-            type="button"
-            className="button button--ghost"
-            onClick={() => navigate({ name: 'atlas' })}
-          >
-            Explore the atlas
-          </button>
-          {next && (
-            <button type="button" className="button button--ghost" onClick={() => open(next.id)}>
-              Next lesson: {next.title}
-            </button>
-          )}
+        <div className="tile">
+          <p className="tile__value">{known}</p>
+          <p className="tile__label">Learned</p>
         </div>
+        <div className="tile">
+          <p className="tile__value">{expert}</p>
+          <p className="tile__label">Expert</p>
+        </div>
+      </div>
+      <p className="passport__hint">
+        World knowledge counts a country fully only once you still remember it weeks later. Expert
+        means you have kept finding and naming it for two weeks or more.
+      </p>
 
-        {pairs.length > 0 && (
-          <div className="learn-actions">
-            <button type="button" className="button button--ghost" onClick={() => open('mixups')}>
-              Drill your mix-ups
-            </button>
-            <span className="learn-actions__note">
-              {pairs.map((p) => `${geo.nameOf(p.a)} / ${geo.nameOf(p.b)}`).join(' · ')}
-            </span>
-          </div>
+      <div className="learn-actions">
+        <button
+          type="button"
+          className="button button--primary"
+          disabled={due === 0}
+          onClick={() => open('review')}
+        >
+          {due > 0 ? `Review ${due} due` : 'No reviews due'}
+        </button>
+        {due === 0 && upcoming !== null && (
+          <span className="learn-actions__note">Next {formatDue(upcoming, now)}</span>
         )}
+        <button
+          type="button"
+          className="button button--ghost"
+          onClick={() => navigate({ name: 'atlas' })}
+        >
+          Explore the atlas
+        </button>
+        {next && (
+          <button type="button" className="button button--ghost" onClick={() => open(next.id)}>
+            Next lesson: {next.title}
+          </button>
+        )}
+      </div>
 
-        <Choice
-          label="Course"
-          layout="chips"
-          value={track}
-          onChange={setTrack}
-          options={[
-            { value: 'countries', label: 'Countries' },
-            { value: 'cities', label: 'Major cities' },
-            { value: 'subdivisions', label: 'States & provinces' },
-          ]}
-        />
+      {pairs.length > 0 && (
+        <div className="learn-actions">
+          <button type="button" className="button button--ghost" onClick={() => open('mixups')}>
+            Drill your mix-ups
+          </button>
+          <span className="learn-actions__note">
+            {pairs.map((p) => `${geo.nameOf(p.a)} / ${geo.nameOf(p.b)}`).join(' · ')}
+          </span>
+        </div>
+      )}
 
-        <div className="passport__body">
+      <Choice
+        label="Course"
+        layout="chips"
+        value={track}
+        onChange={setTrack}
+        options={[
+          { value: 'countries', label: 'Countries' },
+          { value: 'cities', label: 'Major cities' },
+          { value: 'subdivisions', label: 'States & provinces' },
+        ]}
+      />
+
+      <div className="passport__body">
           {track === 'countries' ? (
             <>
               <div className="field">
@@ -323,8 +315,7 @@ export function LearnScreen({ onClose }: { onClose: () => void }) {
               )}
             </>
           )}
-        </div>
-      </section>
-    </div>
+      </div>
+    </SidePanel>
   )
 }

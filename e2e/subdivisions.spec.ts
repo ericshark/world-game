@@ -44,7 +44,7 @@ test('Pinpoint States & provinces lazy-loads the selected pack, plays Find it an
   expect(subRequests).toHaveLength(0)
 
   await page.getByRole('button', { name: /^Pinpoint/ }).click()
-  const setup = page.getByRole('dialog')
+  const setup = page.getByTestId('mode-setup')
   await setup.getByRole('radio', { name: 'States & provinces', exact: true }).click()
   await expect(setup.getByText(/51 states in the pool/)).toBeVisible()
   await expect(setup.getByRole('switch', { name: 'Skip micro-states' })).toBeHidden()
@@ -55,7 +55,7 @@ test('Pinpoint States & provinces lazy-loads the selected pack, plays Find it an
   await expect(setup.getByText(/16 states in the pool/)).toBeVisible()
   expect(subRequests.some((url) => url.includes('data/sub/DEU.json'))).toBe(true)
 
-  await setup.getByRole('button', { name: 'Play', exact: true }).click()
+  await setup.getByRole('button', { name: 'Start Game', exact: true }).click()
   await waitForQuiz(page)
 
   const { targetId } = await snapshot(page)

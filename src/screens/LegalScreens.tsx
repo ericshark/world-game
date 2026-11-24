@@ -1,6 +1,5 @@
 import { useApp } from '../app/AppContext'
-import { Sheet } from '../ui/Sheet'
-import { HomeScreen } from './HomeScreen'
+import { SidePanel } from '../ui/SidePanel'
 
 /** Where people can ask about their data; set when building (VITE_PRIVACY_CONTACT). */
 const CONTACT = import.meta.env.VITE_PRIVACY_CONTACT as string | undefined
@@ -9,9 +8,13 @@ const CONTACT = import.meta.env.VITE_PRIVACY_CONTACT as string | undefined
 export function PrivacyScreen({ onClose }: { onClose: () => void }) {
   const { navigate } = useApp()
   return (
-    <>
-      <HomeScreen />
-      <Sheet eyebrow="World Game" title="Privacy" onClose={onClose} wide>
+    <SidePanel
+      title="Privacy"
+      subtitle="What World Game stores locally and on the server."
+      backLabel="Home"
+      onBack={onClose}
+      wide
+    >
         <div className="legal">
           <p>
             World Game has no ads, no third-party analytics and no personal tracking. This page says
@@ -88,17 +91,20 @@ export function PrivacyScreen({ onClose }: { onClose: () => void }) {
             </button>
           </p>
         </div>
-      </Sheet>
-    </>
+    </SidePanel>
   )
 }
 
 /** The sources of the pictures and data, and the software the game is made with. */
 export function CreditsScreen({ onClose }: { onClose: () => void }) {
   return (
-    <>
-      <HomeScreen />
-      <Sheet eyebrow="World Game" title="Credits" onClose={onClose} wide>
+    <SidePanel
+      title="Credits"
+      subtitle="Imagery, geography datasets, and open-source software."
+      backLabel="Home"
+      onBack={onClose}
+      wide
+    >
         <div className="legal">
           <h3>Pictures and data</h3>
           <ul>
@@ -131,7 +137,6 @@ export function CreditsScreen({ onClose }: { onClose: () => void }) {
             Vite. They are open-source libraries, used under their own licences.
           </p>
         </div>
-      </Sheet>
-    </>
+    </SidePanel>
   )
 }

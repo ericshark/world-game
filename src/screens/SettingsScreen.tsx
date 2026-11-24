@@ -4,7 +4,7 @@ import { createBackup, readBackup } from '../game/profile/backup'
 import { MAX_PROFILE_BYTES } from '../game/profile/sanitize'
 import { play } from '../audio/sound'
 import { Choice, Switch } from '../ui/controls'
-import { Sheet } from '../ui/Sheet'
+import { SidePanel } from '../ui/SidePanel'
 import { AccountSection } from './account/AccountSection'
 import { SignInSheet } from './account/SignInSheet'
 
@@ -59,7 +59,12 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
   if (signingIn) return <SignInSheet onClose={() => setSigningIn(false)} />
 
   return (
-    <Sheet eyebrow="World Game" title="Settings" onClose={onClose}>
+    <SidePanel
+      title="Settings"
+      subtitle="Audio, motion, map overlays, and account preferences."
+      backLabel="Home"
+      onBack={onClose}
+    >
       <div className="switches">
         <Switch
           label="Sound effects"
@@ -189,6 +194,6 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
           Credits
         </button>
       </p>
-    </Sheet>
+    </SidePanel>
   )
 }

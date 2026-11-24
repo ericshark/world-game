@@ -18,6 +18,7 @@ export function BattleSetup({ onClose, onPlay }: { onClose: () => void; onPlay: 
   return (
     <SetupSheet
       mode="World Battle"
+      modeKey="battle"
       note={`Against computer opponents${wins ? ` · ${wins} ${wins === 1 ? 'win' : 'wins'}` : ''}`}
       onClose={onClose}
       onPlay={() => {

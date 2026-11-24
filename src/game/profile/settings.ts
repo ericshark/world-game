@@ -31,13 +31,13 @@ export interface Preferences {
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {
-  sound: true,
+  sound: false,
   volume: 0.6,
-  motion: 'system',
-  units: 'km',
+  motion: 'full',
+  units: 'mi',
   placement: 'tap',
   showGrid: false,
-  showBorders: false,
+  showBorders: true,
   seenIntros: [],
   playerName: '',
 }
@@ -105,8 +105,8 @@ export function loadPreferences(storage?: JsonStorage): Preferences {
     motion: oneOf(saved.motion, ['system', 'reduced', 'full'], d.motion),
     units: oneOf(saved.units, ['km', 'mi'], d.units),
     placement: oneOf(saved.placement, ['tap', 'crosshair'], d.placement),
-    showGrid: saved.showGrid === true,
-    showBorders: saved.showBorders === true,
+    showGrid: typeof saved.showGrid === 'boolean' ? saved.showGrid : d.showGrid,
+    showBorders: typeof saved.showBorders === 'boolean' ? saved.showBorders : d.showBorders,
     playerName: typeof saved.playerName === 'string' ? saved.playerName.slice(0, 20) : '',
     seenIntros: Array.isArray(saved.seenIntros)
       ? saved.seenIntros.filter((id) => typeof id === 'string')

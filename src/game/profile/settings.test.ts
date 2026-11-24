@@ -37,8 +37,22 @@ describe('Pinpoint setup', () => {
 describe('preferences', () => {
   it('defaults, round-trips and clamps', () => {
     const storage = memoryStorage()
-    expect(loadPreferences(storage)).toEqual(DEFAULT_PREFERENCES)
-    savePreferences({ ...DEFAULT_PREFERENCES, units: 'mi', volume: 3 }, storage)
-    expect(loadPreferences(storage)).toMatchObject({ units: 'mi', volume: 1 })
+    expect(loadPreferences(storage)).toEqual({
+      ...DEFAULT_PREFERENCES,
+      sound: false,
+      motion: 'full',
+      units: 'mi',
+      showBorders: true,
+    })
+    savePreferences(
+      { ...DEFAULT_PREFERENCES, sound: true, units: 'km', showBorders: false, volume: 3 },
+      storage,
+    )
+    expect(loadPreferences(storage)).toMatchObject({
+      sound: true,
+      units: 'km',
+      showBorders: false,
+      volume: 1,
+    })
   })
 })

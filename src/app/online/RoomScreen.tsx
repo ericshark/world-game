@@ -6,12 +6,13 @@ import type { RecordedSession } from '../../game/profile/record'
 import { MAX_PLAYERS, type ActiveQueue, type RoomSettings, type RoomView } from '../../net/protocol'
 import { BATTLE_ROUND_CHOICES_MS } from '../../game/modes/battle'
 import { RegionChoice } from '../../ui/SetupSheet'
+import { AppShell } from '../../ui/AppShell'
 import { Choice } from '../../ui/controls'
 import { Icon } from '../../ui/Icon'
 import { ShareButton } from '../../ui/ShareButton'
-import { Sheet } from '../../ui/Sheet'
-import { HomeScreen } from '../../screens/HomeScreen'
+import { SidePanel } from '../../ui/SidePanel'
 import { useApp } from '../AppContext'
+import type { Route } from '../router'
 import { BattleGame, type MatchHost } from '../battle/BattleGame'
 import { FORMAT_LABELS } from '../battle/setup'
 import { celebrates } from '../celebrate'
@@ -24,13 +25,27 @@ export const QUICK_CODE = 'QUICK'
  * A private online room: the lobby while people gather, then the battle, run by the server.
  * The code "NEW" creates a room. Someone arriving by link is asked their name first.
  */
-export function RoomScreen({ code, onHome }: { code: string; onHome: () => void }) {
+export function RoomScreen({
+  route,
+  code,
+  onHome,
+}: {
+  route: Route
+  code: string
+  onHome: () => void
+}) {
   const { preferences } = useApp()
   const [named, setNamed] = useState(
     () => preferences.playerName.trim() !== '' || loadSeat()?.code === code,
   )
-  if (!named) return <NamePrompt code={code} onJoin={() => setNamed(true)} onCancel={onHome} />
-  return <ConnectedRoom code={code} onHome={onHome} />
+  if (!named) {
+    return (
+      <AppShell route={route}>
+        <NamePrompt code={code} onJoin={() => setNamed(true)} onCancel={onHome} />
+      </AppShell>
+    )
+  }
+  return <ConnectedRoom route={route} code={code} onHome={onHome} />
 }
 
 function NamePrompt({
@@ -45,36 +60,46 @@ function NamePrompt({
   const { preferences, setPreferences } = useApp()
   const ready = preferences.playerName.trim() !== ''
   return (
-    <>
-      <HomeScreen />
-      <Sheet eyebrow={`Room ${code}`} title="Join the game" onClose={onCancel}>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (ready) onJoin()
-          }}
-        >
-          <label className="text-field">
-            <span>Your name, as the others will see it</span>
-            <input
-              type="text"
-              value={preferences.playerName}
-              maxLength={20}
-              placeholder="Your name"
-              autoFocus
-              onChange={(event) => setPreferences({ playerName: event.target.value })}
-            />
-          </label>
-          <button type="submit" className="button button--primary button--large" disabled={!ready}>
-            Join room {code}
-          </button>
-        </form>
-      </Sheet>
-    </>
+    <SidePanel
+      title={`Join room ${code}`}
+      subtitle="Choose the name other players will see."
+      backLabel="Home"
+      onBack={onCancel}
+    >
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (ready) onJoin()
+        }}
+      >
+        <label className="text-field">
+          <span>Your name</span>
+          <input
+            type="text"
+            value={preferences.playerName}
+            maxLength={20}
+            placeholder="Your name"
+            autoFocus
+            onChange={(event) => setPreferences({ playerName: event.target.value })}
+          />
+        </label>
+        <button type="submit" className="button button--primary button--large" disabled={!ready}>
+          Join room {code}
+        </button>
+      </form>
+    </SidePanel>
   )
 }
 
-function ConnectedRoom({ code, onHome }: { code: string; onHome: () => void }) {
+function ConnectedRoom({
+  route,
+  code,
+  onHome,
+}: {
+  route: Route
+  code: string
+  onHome: () => void
+}) {
   const app = useApp()
   const { navigate, preferences, profile } = app
   const me = {
@@ -111,37 +136,43 @@ function ConnectedRoom({ code, onHome }: { code: string; onHome: () => void }) {
   }
 
   if (!room && !playerId && quick && queue) {
-    return <Searching queue={queue} send={send} onCancel={leave} />
+    return (
+      <AppShell route={route}>
+        <Searching queue={queue} send={send} onCancel={leave} />
+      </AppShell>
+    )
   }
 
   if (!room || !playerId) {
     return (
-      <div className="screen screen--center">
-        <div className="panel waiting waiting--column">
-          {error ? (
-            <>
-              <p className="error">{error}</p>
-              <button type="button" className="button" onClick={onHome}>
-                Back
-              </button>
-            </>
-          ) : connection.status === 'closed' ? (
-            <>
-              <p>
-                {import.meta.env.DEV
-                  ? "Can't reach the battle server. Is it running? (npm run server)"
-                  : "Can't reach the game server."}
-              </p>
-              <p className="field__hint">Retrying…</p>
-              <button type="button" className="button" onClick={onHome}>
-                Back
-              </button>
-            </>
-          ) : (
-            <p>Connecting…</p>
-          )}
-        </div>
-      </div>
+      <AppShell route={route}>
+        <SidePanel title={quick ? 'Quick Duel' : 'Connecting'} backLabel="Home" onBack={onHome}>
+          <div className="waiting waiting--column">
+            {error ? (
+              <>
+                <p className="error">{error}</p>
+                <button type="button" className="button button--ghost" onClick={onHome}>
+                  Back
+                </button>
+              </>
+            ) : connection.status === 'closed' ? (
+              <>
+                <p>
+                  {import.meta.env.DEV
+                    ? "Can't reach the battle server. Is it running? (npm run server)"
+                    : "Can't reach the game server."}
+                </p>
+                <p className="field__hint">Retrying…</p>
+                <button type="button" className="button button--ghost" onClick={onHome}>
+                  Back
+                </button>
+              </>
+            ) : (
+              <p>Connecting…</p>
+            )}
+          </div>
+        </SidePanel>
+      </AppShell>
     )
   }
 
@@ -165,7 +196,11 @@ function ConnectedRoom({ code, onHome }: { code: string; onHome: () => void }) {
     )
   }
 
-  return <Lobby room={room} playerId={playerId} error={error} send={send} onLeave={leave} />
+  return (
+    <AppShell route={route}>
+      <Lobby room={room} playerId={playerId} error={error} send={send} onLeave={leave} />
+    </AppShell>
+  )
 }
 
 /** Waiting for a Quick Duel opponent: a timer, and after a while the offer of a bot. */
@@ -187,23 +222,28 @@ function Searching({
     return () => window.clearInterval(timer)
   }, [queue.waitedMs])
   return (
-    <div className="screen screen--center">
-      <section className="panel waiting waiting--column" aria-labelledby="searching-title">
-        <p className="eyebrow">Quick Duel · rating {queue.rating}</p>
-        <h2 id="searching-title">Looking for an opponent…</h2>
-        <p role="status">Waiting {seconds} s. The search widens to nearby ratings as you wait.</p>
+    <SidePanel
+      title="Looking for an opponent…"
+      subtitle={`Quick Duel · Rating ${queue.rating}`}
+      backLabel="Cancel"
+      onBack={onCancel}
+    >
+      <div className="waiting waiting--column">
+        <p role="status">Waiting {seconds}s. Search widens to nearby ratings as you wait.</p>
         {offered && (
-          <div className="settings__actions">
-            <button type="button" className="button" onClick={() => send({ t: 'queue-bot' })}>
-              Play a bot instead (unrated)
-            </button>
-          </div>
+          <button
+            type="button"
+            className="button button--primary button--block"
+            onClick={() => send({ t: 'queue-bot' })}
+          >
+            Play a bot instead (unrated)
+          </button>
         )}
-        <button type="button" className="button button--ghost" onClick={onCancel}>
-          Cancel
+        <button type="button" className="button button--ghost button--block" onClick={onCancel}>
+          Cancel search
         </button>
-      </section>
-    </div>
+      </div>
+    </SidePanel>
   )
 }
 
@@ -252,23 +292,49 @@ function Lobby({
   const waitingFor = room.members.filter((m) => m.id !== room.hostId && (!m.connected || !m.ready))
 
   return (
-    <div className="screen screen--center">
-      <section className="panel lobby" aria-labelledby="lobby-title">
-        <header className="passport__header">
-          <div>
-            <p className="eyebrow">Private room</p>
-            <h2 className="lobby__code" id="lobby-title" data-testid="room-code">
-              {room.code}
-            </h2>
-          </div>
-          <button type="button" className="icon-button" onClick={onLeave} aria-label="Leave room">
-            <Icon name="close" />
-          </button>
-        </header>
-        <div className="lobby__invite">
-          <ShareButton text={`Join my World Game room: ${invite}`} label="Invite friends" />
-          <span className="field__hint">or share the code {room.code}</span>
-        </div>
+    <SidePanel
+      title={room.code}
+      subtitle="Private room lobby"
+      badge={`${players} / ${MAX_PLAYERS}`}
+      backLabel="Leave room"
+      onBack={onLeave}
+      className="lobby-panel"
+      footer={
+        isHost ? (
+          <>
+            {error && <p className="error">{error}</p>}
+            <button
+              type="button"
+              className="button button--primary button--large"
+              disabled={waitingFor.length > 0}
+              onClick={() => send({ t: 'start' })}
+            >
+              {waitingFor.length > 0
+                ? `Waiting for ${waitingFor.length} to be ready`
+                : `Start Game · ${players} ${players === 1 ? 'player' : 'players'}`}
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              className={`button button--large ${me?.ready ? 'button--ghost' : 'button--primary'}`}
+              onClick={() => send({ t: 'set-ready', ready: !me?.ready })}
+            >
+              {me?.ready ? 'Not ready yet' : 'I’m ready'}
+            </button>
+            <p className="setup-panel__note">The host starts the game once everyone is ready.</p>
+          </>
+        )
+      }
+    >
+      <span className="sr-only" data-testid="room-code">
+        {room.code}
+      </span>
+      <div className="lobby__invite">
+        <ShareButton text={`Join my World Game room: ${invite}`} label="Invite friends" />
+        <span className="field__hint">Code: {room.code}</span>
+      </div>
 
         <ul className="lobby__members" aria-label="Players">
           {room.members.map((member) => (
@@ -373,37 +439,15 @@ function Lobby({
                 options={BOT_SKILL_OPTIONS}
               />
             )}
-            {error && <p className="error">{error}</p>}
-            <button
-              type="button"
-              className="button button--primary button--large"
-              disabled={waitingFor.length > 0}
-              onClick={() => send({ t: 'start' })}
-            >
-              {waitingFor.length > 0
-                ? `Waiting for ${waitingFor.length} to be ready`
-                : `Start · ${players} ${players === 1 ? 'player' : 'players'}`}
-            </button>
           </>
         ) : (
-          <>
-            <p className="waiting">
-              {FORMAT_LABELS[settings.format]} ·{' '}
-              {settings.content === 'mixed' ? 'mixed rounds' : 'find countries'} · {settings.region}{' '}
-              · {settings.roundMs / 1000} s a round
-            </p>
-            <button
-              type="button"
-              className={`button button--large ${me?.ready ? 'button--ghost' : 'button--primary'}`}
-              onClick={() => send({ t: 'set-ready', ready: !me?.ready })}
-            >
-              {me?.ready ? 'Not ready yet' : 'I’m ready'}
-            </button>
-            <p className="field__hint">The host starts the game once everyone is ready.</p>
-          </>
+          <p className="waiting">
+            {FORMAT_LABELS[settings.format]} ·{' '}
+            {settings.content === 'mixed' ? 'mixed rounds' : 'find countries'} · {settings.region} ·{' '}
+            {settings.roundMs / 1000} s a round
+          </p>
         )}
-      </section>
-    </div>
+    </SidePanel>
   )
 }
 

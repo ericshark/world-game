@@ -4,10 +4,10 @@ import { openGame, placePin } from './helpers'
 test('World Journey: moves, missteps and connections on an expedition', async ({ page }) => {
   await openGame(page)
   await page.getByRole('button', { name: /^World Journey/ }).click()
-  const setup = page.getByRole('dialog')
+  const setup = page.getByTestId('mode-setup')
   await setup.getByRole('radio', { name: 'Expeditions' }).click()
   await setup.getByRole('radio', { name: /Cape to Cairo/ }).click()
-  await setup.getByRole('button', { name: 'Play' }).click()
+  await setup.getByRole('button', { name: 'Start Game' }).click()
   // The game loads on demand: wait for it (or its first-time rules card) to appear.
   const gotIt = page.getByRole('button', { name: 'Got it' })
   await expect(page.locator('.prompt__text').or(gotIt).first()).toBeVisible()

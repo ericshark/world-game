@@ -89,16 +89,30 @@ export function SubdivisionVectorLayer({
   return (
     <group>
       {borderPoints && borderPoints.length > 0 && (
-        <Line
-          segments
-          points={borderPoints}
-          color={night ? '#9fb0ff' : '#ffffff'}
-          lineWidth={1.1}
-          transparent
-          opacity={night ? 0.45 : 0.55}
-          depthWrite={false}
-          raycast={() => null}
-        />
+        <>
+          <group scale={(SUB_BORDER_RADIUS - 0.00015) / SUB_BORDER_RADIUS}>
+            <Line
+              segments
+              points={borderPoints}
+              color="#050914"
+              lineWidth={2.1}
+              transparent
+              opacity={night ? 0.36 : 0.46}
+              depthWrite={false}
+              raycast={() => null}
+            />
+          </group>
+          <Line
+            segments
+            points={borderPoints}
+            color={night ? '#93b8ff' : '#dce8f6'}
+            lineWidth={1.05}
+            transparent
+            opacity={night ? 0.54 : 0.72}
+            depthWrite={false}
+            raycast={() => null}
+          />
+        </>
       )}
       {paints.map((paint, index) => (
         <FeatureVectorShape

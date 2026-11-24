@@ -24,7 +24,7 @@ test('Mystery Country: guessing with the crosshair and Space', async ({ page }) 
   await openGame(page)
   await page.getByRole('button', { name: /Settings/ }).click()
   await page.getByRole('radio', { name: 'Crosshair' }).click()
-  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByRole('button', { name: 'Home', exact: true }).click()
 
   await startMode(page, 'Mystery Country')
   await expect(page.locator('.crosshair')).toBeVisible()

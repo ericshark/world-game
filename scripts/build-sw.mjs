@@ -7,6 +7,7 @@ import { join } from 'node:path'
 const DIST = new URL('../dist', import.meta.url).pathname
 const PUBLIC_DATA = new URL('../public/data', import.meta.url).pathname
 const PUBLIC_TEXTURES = new URL('../public/textures', import.meta.url).pathname
+const PUBLIC_FONTS = new URL('../public/fonts', import.meta.url).pathname
 
 function assetVersion() {
   const hash = createHash('sha1')
@@ -50,9 +51,17 @@ for (const path of shellFiles) {
   }
 }
 
+const fontFiles = existsSync(PUBLIC_FONTS)
+  ? readdirSync(PUBLIC_FONTS)
+      .filter((name) => name.endsWith('.woff2'))
+      .sort()
+      .map((name) => `/fonts/${name}`)
+  : []
+
 const precache = [
   '/',
   ...shellFiles,
+  ...fontFiles,
   ...assetFiles.map((name) => `/assets/${name}`),
   `/data/countries.json?v=${version}`,
   `/data/facts.json?v=${version}`,

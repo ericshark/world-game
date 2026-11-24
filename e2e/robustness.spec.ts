@@ -81,5 +81,5 @@ test('a lost graphics context is announced, and the globe recovers', async ({ pa
   await expect(page.getByText('The globe lost its graphics connection')).toBeHidden()
   // Still usable: the menu opens a game and its globe responds.
   await page.getByRole('button', { name: /^Pinpoint/ }).click()
-  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page.getByTestId('mode-setup')).toBeVisible()
 })

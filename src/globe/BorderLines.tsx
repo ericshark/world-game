@@ -1,24 +1,28 @@
 import { Line } from '@react-three/drei'
-import { useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useState } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
 import type { Vector3 } from 'three'
 import { loadBorders, type BorderLinesData } from '../geo/borders'
+import { MAX_CAMERA_DISTANCE } from './constants'
 import { lonLatToVector3 } from './coords3d'
 
 /** Between the lat/lon grid (1.001) and the country paint overlay (1.002). */
-const BORDER_RADIUS = 1.0015
+const BORDER_CORE_RADIUS = 1.0016
+const BORDER_HALO_SCALE = 1.00135 / BORDER_CORE_RADIUS
 /** Longer stretches are split, so a straight border follows the curve of the globe. */
 const MAX_STEP_DEG = 1.5
-const LINE_WIDTH = 1.25
 
 /**
- * Land borders drawn as thin lines on the globe. They come from the same shapes the game uses
- * for hit-testing, so they match the outlines shown at a reveal. The data loads the first time
- * the lines are switched on.
+ * Dual-layer cased country borders on the globe:
+ * - A subtle dark slate underlay casing guarantees legibility over snow, ice, and bright deserts.
+ * - A crisp pale core hairline stays sharp over oceans, forests, and Night Earth.
+ * Opacity gently adapts to camera zoom so dense regions stay uncluttered from orbit and crisp up close.
  */
 export function BorderLines({ night = false }: { night?: boolean }) {
   const invalidate = useThree((state) => state.invalidate)
   const [data, setData] = useState<BorderLinesData | null>(null)
+  const haloRef = useRef<ComponentRef<typeof Line>>(null)
+  const coreRef = useRef<ComponentRef<typeof Line>>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -36,19 +40,48 @@ export function BorderLines({ night = false }: { night?: boolean }) {
   }, [invalidate])
 
   const points = useMemo(() => (data ? segmentPoints(data) : null), [data])
+
+  useFrame(({ camera }) => {
+    const zoom = Math.min(1, Math.max(0, (camera.position.length() - 1) / (MAX_CAMERA_DISTANCE - 1)))
+    // Close-up (zoom -> 0) gets crisp contrast; full-globe overview (zoom -> 1) softens slightly.
+    const closeup = 1 - zoom
+    if (haloRef.current) {
+      haloRef.current.material.opacity = night ? 0.34 + 0.18 * closeup : 0.44 + 0.2 * closeup
+    }
+    if (coreRef.current) {
+      coreRef.current.material.opacity = night ? 0.52 + 0.2 * closeup : 0.74 + 0.16 * closeup
+    }
+  })
+
   if (!points) return null
 
   return (
-    <Line
-      segments
-      points={points}
-      color={night ? '#9fb0ff' : '#ffffff'}
-      lineWidth={LINE_WIDTH}
-      transparent
-      opacity={night ? 0.55 : 0.7}
-      depthWrite={false}
-      raycast={() => null}
-    />
+    <group>
+      <group scale={BORDER_HALO_SCALE}>
+        <Line
+          ref={haloRef}
+          segments
+          points={points}
+          color="#050914"
+          lineWidth={night ? 2.1 : 2.6}
+          transparent
+          opacity={night ? 0.4 : 0.52}
+          depthWrite={false}
+          raycast={() => null}
+        />
+      </group>
+      <Line
+        ref={coreRef}
+        segments
+        points={points}
+        color={night ? '#93b8ff' : '#e2edf8'}
+        lineWidth={1.15}
+        transparent
+        opacity={night ? 0.58 : 0.8}
+        depthWrite={false}
+        raycast={() => null}
+      />
+    </group>
   )
 }
 
@@ -69,8 +102,8 @@ function segmentPoints(lines: BorderLinesData): Vector3[] {
         const a = s / steps
         const b = (s + 1) / steps
         points.push(
-          lonLatToVector3([lon0 + (lon1 - lon0) * a, lat0 + (lat1 - lat0) * a], BORDER_RADIUS),
-          lonLatToVector3([lon0 + (lon1 - lon0) * b, lat0 + (lat1 - lat0) * b], BORDER_RADIUS),
+          lonLatToVector3([lon0 + (lon1 - lon0) * a, lat0 + (lat1 - lat0) * a], BORDER_CORE_RADIUS),
+          lonLatToVector3([lon0 + (lon1 - lon0) * b, lat0 + (lat1 - lat0) * b], BORDER_CORE_RADIUS),
         )
       }
     }

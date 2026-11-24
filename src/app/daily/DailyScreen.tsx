@@ -8,8 +8,8 @@ import { dailyShareText } from '../../game/profile/share'
 import { formatNumber } from '../../screens/format'
 import { Icon, type IconName } from '../../ui/Icon'
 import { ShareButton } from '../../ui/ShareButton'
+import { SidePanel } from '../../ui/SidePanel'
 import { useApp } from '../AppContext'
-import { useGlobeShift } from '../useLayoutShift'
 import { msUntilTomorrow, todayKey } from '../today'
 
 const CALENDAR_DAYS = 28
@@ -41,7 +41,6 @@ export function DailyScreen({
 }) {
   const { profile, account, geo } = useApp()
   const [now, setNow] = useState(() => Date.now())
-  useGlobeShift({ x: 0.14, y: 0 }, { x: 0, y: 0.25 })
   useEffect(() => {
     const interval = window.setInterval(() => setNow(Date.now()), 30_000)
     return () => window.clearInterval(interval)
@@ -55,116 +54,105 @@ export function DailyScreen({
   const left = msUntilTomorrow(now)
   const doneAny = Boolean(today.five || today.mystery || today.route)
   const url = `${window.location.origin}${window.location.pathname}#/daily`
+  const dateLabel = new Date(`${dateKey}T12:00:00`).toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  })
 
   return (
-    <div className="screen screen--home">
-      <section className="panel home daily" aria-labelledby="daily-title">
-        <header className="passport__header">
-          <div>
-            <p className="eyebrow">Daily World #{dailyNumber(dateKey)}</p>
-            <h1 className="passport__rank" id="daily-title">
-              {new Date(`${dateKey}T12:00:00`).toLocaleDateString(undefined, {
-                weekday: 'long',
-                month: 'long',
-                day: 'numeric',
-              })}
-            </h1>
-          </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            <Icon name="close" />
-          </button>
-        </header>
-        <p className="daily__meta">
-          {streak > 0 && (
-            <span className="daily__streak">
-              <Icon name="flame" size={16} /> {streak}-day streak
-            </span>
-          )}
-          {freezes > 0 && (
-            <span
-              className="tag"
-              title="A freeze covers one missed day. Every 7th day in a row earns one."
-            >
-              {freezes} streak {freezes === 1 ? 'freeze' : 'freezes'}
-            </span>
-          )}
-          <span>
-            New puzzles in {Math.floor(left / 3_600_000)} h{' '}
-            {Math.floor((left % 3_600_000) / 60_000)} m
+    <SidePanel
+      title={`Daily World #${dailyNumber(dateKey)}`}
+      subtitle={dateLabel}
+      badge={streak > 0 ? `${streak}-day streak` : undefined}
+      backLabel="Home"
+      onBack={onClose}
+      className="daily"
+    >
+      <p className="daily__meta">
+        {freezes > 0 && (
+          <span
+            className="tag"
+            title="A freeze covers one missed day. Every 7th day in a row earns one."
+          >
+            {freezes} streak {freezes === 1 ? 'freeze' : 'freezes'}
           </span>
-          {twist === 'night' && <span className="tag">Night edition</span>}
-          {twist === 'micro' && <span className="tag">Micro-state finale</span>}
+        )}
+        <span>
+          Resets in {Math.floor(left / 3_600_000)}h {Math.floor((left % 3_600_000) / 60_000)}m
+        </span>
+        {twist === 'night' && <span className="tag">Night edition</span>}
+        {twist === 'micro' && <span className="tag">Micro-state finale</span>}
+      </p>
+
+      {account.status === 'offline' && (
+        <p className="field__hint">
+          No game server connected — dailies run as offline practice and are not ranked.
         </p>
+      )}
 
-        {account.status === 'offline' && (
-          <p className="field__hint">
-            There is no game server here, so dailies are offline practice and are not ranked.
-          </p>
-        )}
+      <div className="home-list daily__puzzles">
+        {PUZZLES.map(({ puzzle, title, text, icon }) => {
+          const result = today[puzzle]
+          const started =
+            !result && loadDailyProgress(dateKey, puzzle, dailySeed(dateKey, puzzle))
+          return (
+            <button
+              key={puzzle}
+              type="button"
+              className={`hud-row${puzzle === 'five' && !result ? ' hud-row--accent' : ''}${result ? ' is-done' : ''}`}
+              style={
+                { '--row-accent': puzzle === 'five' ? '#e8c55a' : '#64b5f6' } as CSSProperties
+              }
+              disabled={Boolean(result)}
+              onClick={() => onPlay(puzzle)}
+            >
+              <span className="hud-row__icon">
+                <Icon name={result ? 'check' : icon} size={17} />
+              </span>
+              <span className="hud-row__text">
+                <span className="hud-row__title">{title}</span>
+                <span className="hud-row__desc">
+                  {result
+                    ? `Completed · ${formatNumber(result.score)} pts`
+                    : started
+                      ? 'In progress · resume'
+                      : text}
+                </span>
+              </span>
+              {!result && <Icon name="chevronRight" size={14} />}
+            </button>
+          )
+        })}
+      </div>
 
-        <div className="mode-grid daily__puzzles">
-          {PUZZLES.map(({ puzzle, title, text, icon }) => {
-            const result = today[puzzle]
-            const started =
-              !result && loadDailyProgress(dateKey, puzzle, dailySeed(dateKey, puzzle))
-            return (
-              <button
-                key={puzzle}
-                type="button"
-                className={`mode-tile${result ? ' is-done' : ''}`}
-                style={
-                  { '--tile-accent': puzzle === 'five' ? '#ffd54a' : '#5aa9ff' } as CSSProperties
-                }
-                disabled={Boolean(result)}
-                onClick={() => onPlay(puzzle)}
-              >
-                <span className="mode-tile__icon">
-                  <Icon name={result ? 'check' : icon} size={22} />
-                </span>
-                <span className="mode-tile__text">
-                  <span className="mode-tile__title">{title}</span>
-                  <span className="mode-tile__tagline">
-                    {result
-                      ? `Done · ${formatNumber(result.score)} points`
-                      : started
-                        ? 'In progress · carry on where you left off'
-                        : text}
-                  </span>
-                </span>
-                {!result && <Icon name="play" size={16} />}
-              </button>
-            )
-          })}
+      {doneAny && (
+        <div className="daily-share">
+          <ShareButton text={dailyShareText(dateKey, today, streak, url)} label="Share today" />
         </div>
+      )}
 
-        {doneAny && (
-          <div className="daily-share">
-            <ShareButton text={dailyShareText(dateKey, today, streak, url)} label="Share today" />
-          </div>
-        )}
-
-        <section className="weekly" aria-labelledby="weekly-title">
-          <h2 className="field__label" id="weekly-title">
-            Goals this week
-          </h2>
-          <ul className="weekly__list">
-            {goals.map(({ goal, progress, done }) => (
-              <li key={goal.id} className={done ? 'is-done' : undefined}>
-                <span>
-                  {done && <Icon name="check" size={14} />} {goal.text}
-                </span>
-                <span className="weekly__xp">
-                  {done ? 'Done' : `${progress} / ${goal.target}`} · +{goal.xp} XP
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <Calendar dateKey={dateKey} />
-        <Distribution />
+      <section className="weekly" aria-labelledby="weekly-title">
+        <h2 className="field__label" id="weekly-title">
+          Goals this week
+        </h2>
+        <ul className="weekly__list">
+          {goals.map(({ goal, progress, done }) => (
+            <li key={goal.id} className={done ? 'is-done' : undefined}>
+              <span>
+                {done && <Icon name="check" size={14} />} {goal.text}
+              </span>
+              <span className="weekly__xp">
+                {done ? 'Done' : `${progress} / ${goal.target}`} · +{goal.xp} XP
+              </span>
+            </li>
+          ))}
+        </ul>
       </section>
-    </div>
+
+      <Calendar dateKey={dateKey} />
+      <Distribution />
+    </SidePanel>
   )
 }
 

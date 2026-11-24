@@ -3,7 +3,8 @@ import { EXPEDITIONS } from '../game/modes/expeditions'
 import { loadPinpointConfig, sanitizePinpointConfig } from '../game/profile/settings'
 import { recordUsage, type UsageEvent } from '../net/usage'
 import { formatNumber } from '../screens/format'
-import { Sheet } from '../ui/Sheet'
+import { AppShell } from '../ui/AppShell'
+import { SidePanel } from '../ui/SidePanel'
 import { HomeScreen } from '../screens/HomeScreen'
 import { useApp } from './AppContext'
 import { FORMAT_LABELS, loadBattleSetup, sanitizeBattleSetup } from './battle/setup'
@@ -113,7 +114,7 @@ function screens<Config>(definition: ModeScreens<Config>) {
   return definition as unknown as ModeScreens<unknown>
 }
 
-/** Each mode's setup sheet and game screen. Games read the setup saved by the sheet. */
+/** Each mode's setup panel and game screen. Games read the setup saved by the panel. */
 const SCREENS: Record<ModeKey, ModeScreens<unknown>> = {
   pinpoint: screens({
     Setup: PinpointSetup,
@@ -180,6 +181,26 @@ function routeUsage(route: Route): { key: string; event: UsageEvent } | null {
   }
 }
 
+function isShellRoute(route: Route): boolean {
+  switch (route.name) {
+    case 'home':
+    case 'setup':
+    case 'online':
+    case 'daily':
+    case 'passport':
+    case 'atlas':
+    case 'learn':
+    case 'privacy':
+    case 'credits':
+    case 'leaderboards':
+    case 'signin':
+    case 'settings':
+      return true
+    default:
+      return false
+  }
+}
+
 export function Routes({ route }: { route: Route }) {
   const lastUsageKey = useRef<string | null>(null)
   useEffect(() => {
@@ -192,6 +213,16 @@ export function Routes({ route }: { route: Route }) {
     lastUsageKey.current = next.key
     recordUsage(next.event)
   }, [route])
+
+  if (isShellRoute(route)) {
+    return (
+      <AppShell route={route}>
+        <Suspense fallback={<div className="panel side-panel side-panel--loading" aria-busy="true" />}>
+          <CurrentRoute route={route} />
+        </Suspense>
+      </AppShell>
+    )
+  }
 
   return (
     <Suspense fallback={null}>
@@ -209,12 +240,7 @@ function CurrentRoute({ route }: { route: Route }) {
       return <HomeScreen />
     case 'setup': {
       const { Setup } = SCREENS[route.mode]
-      return (
-        <>
-          <HomeScreen />
-          <Setup onClose={home} onPlay={() => navigate({ name: 'play', mode: route.mode })} />
-        </>
-      )
+      return <Setup onClose={home} onPlay={() => navigate({ name: 'play', mode: route.mode })} />
     }
     case 'play':
       return (
@@ -226,7 +252,7 @@ function CurrentRoute({ route }: { route: Route }) {
         />
       )
     case 'challenge':
-      return <ChallengeRoute token={route.token} onHome={home} />
+      return <ChallengeRoute route={route} token={route.token} onHome={home} />
     case 'online':
       return <OnlineScreen onClose={home} />
     case 'room':
@@ -234,6 +260,7 @@ function CurrentRoute({ route }: { route: Route }) {
         <RoomScreen
           // One screen for the whole visit: the address changes from NEW to the room's code.
           key="room"
+          route={route}
           code={route.code}
           onHome={home}
         />
@@ -246,6 +273,7 @@ function CurrentRoute({ route }: { route: Route }) {
       return (
         <DailyGate
           key={route.puzzle}
+          route={route}
           puzzle={route.puzzle}
           onPlay={(puzzle) => navigate({ name: 'daily-play', puzzle })}
           onDone={() => navigate({ name: 'daily' }, { replace: true })}
@@ -275,21 +303,11 @@ function CurrentRoute({ route }: { route: Route }) {
     case 'credits':
       return <CreditsScreen onClose={home} />
     case 'leaderboards':
-      return (
-        <>
-          <HomeScreen />
-          <LeaderboardScreen onClose={home} />
-        </>
-      )
+      return <LeaderboardScreen onClose={home} />
     case 'signin':
       return <SignInLink token={route.token} />
     case 'settings':
-      return (
-        <>
-          <HomeScreen />
-          <SettingsScreen onClose={home} />
-        </>
-      )
+      return <SettingsScreen onClose={home} />
   }
 }
 
@@ -305,18 +323,27 @@ function PlayMode({ mode, ...props }: GameProps & { mode: ModeKey }) {
 }
 
 /** Someone shared a game: show what it is and the score to beat, then play the same one. */
-function ChallengeRoute({ token, onHome }: { token: string; onHome: () => void }) {
+function ChallengeRoute({
+  route,
+  token,
+  onHome,
+}: {
+  route: Route
+  token: string
+  onHome: () => void
+}) {
   const [accepted, setAccepted] = useState(false)
   const link = decodeChallenge(token)
   const mode = link ? SCREENS[link.mode] : null
   if (!link || !mode) {
     return (
-      <>
-        <HomeScreen />
-        <Sheet title="This challenge link is broken" onClose={onHome}>
-          <p>It may have been cut short when it was copied. Ask for the link again.</p>
-        </Sheet>
-      </>
+      <AppShell route={route}>
+        <SidePanel title="Broken challenge link" backLabel="Home" onBack={onHome}>
+          <p className="panel-copy">
+            This link may have been cut short when it was copied. Ask for the link again.
+          </p>
+        </SidePanel>
+      </AppShell>
     )
   }
   const config = mode.sanitize(link.config as Partial<unknown>)
@@ -328,25 +355,29 @@ function ChallengeRoute({ token, onHome }: { token: string; onHome: () => void }
     )
   }
   return (
-    <>
-      <HomeScreen />
-      <Sheet
-        eyebrow="You've been challenged"
-        title={`Beat ${formatNumber(link.score)} in ${modeInfo(link.mode).title}`}
-        onClose={onHome}
+    <AppShell route={route}>
+      <SidePanel
+        title={`Beat ${formatNumber(link.score)}`}
+        subtitle={`${modeInfo(link.mode).title} · ${mode.describe(config)}`}
+        badge="Challenge"
+        backLabel="Home"
+        onBack={onHome}
         footer={
           <button
             type="button"
             className="button button--primary button--large"
             onClick={() => setAccepted(true)}
           >
-            Accept the challenge
+            Accept challenge
           </button>
         }
       >
-        <p>{mode.describe(config)}. You'll get exactly the same game, so it is a fair contest.</p>
-      </Sheet>
-    </>
+        <p className="panel-copy">
+          You&apos;ll get the exact same sequence of rounds so it is a fair head-to-head score
+          comparison.
+        </p>
+      </SidePanel>
+    </AppShell>
   )
 }
 
@@ -355,6 +386,7 @@ function ChallengeRoute({ token, onHome }: { token: string; onHome: () => void }
  * when the puzzle opens, so finishing it does not swap the results screen away.
  */
 function DailyGate(props: {
+  route: Route
   puzzle: DailyPuzzle
   onPlay: (puzzle: DailyPuzzle) => void
   onDone: () => void
@@ -362,6 +394,12 @@ function DailyGate(props: {
 }) {
   const { profile } = useApp()
   const [alreadyPlayed] = useState(() => Boolean(profile.daily[todayKey()]?.[props.puzzle]))
-  if (alreadyPlayed) return <DailyScreen onPlay={props.onPlay} onClose={props.onHome} />
+  if (alreadyPlayed) {
+    return (
+      <AppShell route={{ name: 'daily' }}>
+        <DailyScreen onPlay={props.onPlay} onClose={props.onHome} />
+      </AppShell>
+    )
+  }
   return <DailyPlay puzzle={props.puzzle} onDone={props.onDone} />
 }

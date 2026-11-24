@@ -74,7 +74,7 @@ export function Globe({
       dpr={isAutomated() ? 1 : [1, 2]}
       camera={{ fov: CAMERA_FOV, near: 0.01, far: 1000, position: [0, 0, MAX_CAMERA_DISTANCE] }}
     >
-      <color attach="background" args={['#02030a']} />
+      <color attach="background" args={['#03050c']} />
       <Stars radius={100} depth={60} count={5000} factor={4} saturation={0} fade speed={0} />
       <EarthSurfaces surface={surface} onPick={onPick} />
       <Atmosphere tint={surface === 'night' ? '#7f8dff' : glow} />

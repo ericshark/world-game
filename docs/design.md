@@ -64,11 +64,14 @@ At max zoom (continent view), micro-states and small islands are only a few pixe
 
 ## Globe & visuals
 
-- Realistic, satellite-style Earth: **NASA Blue Marble** (true color, cloud-free), public domain.
-- **No labels, no city dots.** Optional faint lat/long grid toggle, and an optional **country borders**
-  setting (Settings, or the button in every game's top bar). It is a visual setting that applies in
-  every mode, ranked play included: it changes no rules, scores or leaderboards. Lines come from
-  `public/data/borders.json`, built from the same shapes used for hit-testing, and load on first use.
+- Realistic, satellite-style Earth: **NASA Blue Marble Next Generation** dual-summer composite
+  (July Northern Hemisphere + January Southern Hemisphere, cloud-free, snow-free seasonal terrain
+  with permanent ice preserved), public domain.
+- **No labels, no city dots.** Optional faint lat/long grid toggle, and **country borders**
+  enabled by default (configurable in Settings or toggled mid-game from the HUD). Borders render as
+  dual-layer cased lines (subtle dark underlay + pale core) for contrast over all terrain types,
+  using `public/data/borders.json` built from the hit-testing shapes.
+- Minimalist HUD **globe rotation pause/resume** toggle in browsing views (manual orbit stays active).
 - Soft **atmosphere glow** at the limb. **Even lighting**, no night side.
 - **Limited zoom:** from whole-Earth view down to **continent view** at most.
   Because of this, the whole Earth is **a single texture on a sphere** — no tile server, no API keys,
