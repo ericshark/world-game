@@ -176,6 +176,15 @@ describe('client addresses', () => {
     expect(clientIp({ 'x-forwarded-for': '1.2.3.4' }, '172.16.0.2', fly)).toBe('172.16.0.2')
     expect(clientIp(spoofed, '172.16.0.2', { ...fly, trustProxy: false })).toBe('172.16.0.2')
   })
+
+  it('read the last X-Forwarded-For entry when that header is named (Heroku)', () => {
+    const heroku = { trustProxy: true, clientIpHeader: 'x-forwarded-for' }
+    // The router appends the real address after whatever the player sent.
+    const spoofed = { 'x-forwarded-for': '1.2.3.4, 203.0.113.9', 'cf-connecting-ip': '1.2.3.4' }
+    expect(clientIp(spoofed, '10.1.2.3', heroku)).toBe('203.0.113.9')
+    expect(clientIp({ 'x-forwarded-for': '203.0.113.9' }, '10.1.2.3', heroku)).toBe('203.0.113.9')
+    expect(clientIp({}, '10.1.2.3', heroku)).toBe('10.1.2.3')
+  })
 })
 
 describe('abuse limits', () => {
