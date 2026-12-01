@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { openGame, pinTarget, snapshot } from './helpers'
+import { openGame, pinTarget } from './helpers'
 
 /** Dismisses the first-time rules card, then waits for the quiz to be on screen. */
 async function waitForQuiz(page: Page) {
@@ -11,26 +11,48 @@ async function waitForQuiz(page: Page) {
   await page.waitForFunction(() => window.__worldGame !== undefined)
 }
 
+type SessionStep = { kind: 'done' } | { kind: 'next' | 'choose' | 'type' | 'pin'; seen: string }
+
 /** Answers whatever comes up until the results screen: right where it can be done, else a guess. */
 async function finishSession(page: Page) {
-  for (let step = 0; step < 60; step++) {
-    if (await page.getByTestId('summary-total').isVisible()) return
-    const { phase } = await snapshot(page).catch(() => ({ phase: null }))
-    if (phase === 'revealed') {
+  // On CI the globe renders in software and starves the page, so every Playwright call can take a
+  // second or more. Each step therefore asks the page once what to do next, waiting in the page
+  // until the round or phase has moved on from the last one acted on, then does exactly that.
+  let seen = ''
+  // Each round takes two steps (answer, then Next), so the cap must allow well over 2 × rounds.
+  for (let step = 0; step < 200; step++) {
+    const next = await page
+      .waitForFunction(
+        (lastSeen): SessionStep | false => {
+          if (document.querySelector('[data-testid="summary-total"]')) return { kind: 'done' }
+          const state = window.__worldGame?.snapshot()
+          if (!state) return false
+          const key = `${state.round}:${state.phase}`
+          if (key === lastSeen) return false
+          if (state.phase === 'revealed') return { kind: 'next', seen: key }
+          if (state.phase !== 'open') return false
+          if (document.querySelector('.choice-grid button')) return { kind: 'choose', seen: key }
+          if (document.querySelector('[role="combobox"]')) return { kind: 'type', seen: key }
+          return { kind: 'pin', seen: key }
+        },
+        seen,
+        { polling: 100, timeout: 60_000 },
+      )
+      .then((handle) => handle.jsonValue() as Promise<SessionStep>)
+    if (next.kind === 'done') return
+    seen = next.seen
+    if (next.kind === 'next') {
       await page.getByRole('button', { name: /^(Next|See results)$/ }).click()
-    } else if (phase === 'open') {
-      const choices = page.locator('.choice-grid button')
-      if ((await choices.count()) > 0) await choices.first().click()
-      else if (await page.getByRole('combobox').isVisible()) {
-        // A typed naming question: an unknown answer counts as a miss, which is fine here.
-        await page.getByRole('combobox').fill('Atlantis')
-        await page.getByRole('combobox').press('Enter')
-      } else {
-        await pinTarget(page)
-        await page.getByRole('button', { name: 'Confirm' }).click()
-      }
+    } else if (next.kind === 'choose') {
+      await page.locator('.choice-grid button').first().click()
+    } else if (next.kind === 'type') {
+      // A typed naming question: an unknown answer counts as a miss, which is fine here.
+      await page.getByRole('combobox').fill('Atlantis')
+      await page.getByRole('combobox').press('Enter')
+    } else {
+      await pinTarget(page)
+      await page.getByRole('button', { name: 'Confirm' }).click()
     }
-    await page.waitForTimeout(150)
   }
   throw new Error('The session did not finish')
 }
@@ -38,7 +60,9 @@ async function finishSession(page: Page) {
 test('a lesson: study each country, then the quiz, and the course remembers it', async ({
   page,
 }) => {
-  test.setTimeout(180_000)
+  // A lesson quiz runs about 26 to 31 rounds. In software WebGL each round's camera flight and
+  // reveal take several seconds, so CI runs took 2.3 to 3 minutes and hit the old 3-minute limit.
+  test.setTimeout(360_000)
   await openGame(page)
   await page.getByRole('button', { name: /Learn the world/ }).click()
   await expect(page.getByRole('heading', { name: 'Learn the world' })).toBeVisible()
