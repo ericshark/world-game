@@ -1,10 +1,11 @@
 import { Line } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
-import type { Vector3 } from 'three'
+import { BufferGeometry, Float32BufferAttribute, type LineBasicMaterial, type Vector3 } from 'three'
 import { loadBorders, type BorderLinesData } from '../geo/borders'
 import { MAX_CAMERA_DISTANCE } from './constants'
 import { lonLatToVector3 } from './coords3d'
+import { isAutomated } from './textures'
 
 /** Between the lat/lon grid (1.001) and the country paint overlay (1.002). */
 const BORDER_CORE_RADIUS = 1.0016
@@ -22,7 +23,9 @@ export function BorderLines({ night = false }: { night?: boolean }) {
   const invalidate = useThree((state) => state.invalidate)
   const [data, setData] = useState<BorderLinesData | null>(null)
   const haloRef = useRef<ComponentRef<typeof Line>>(null)
-  const coreRef = useRef<ComponentRef<typeof Line>>(null)
+  const coreMatRef = useRef<LineBasicMaterial>(null)
+  // Fat-line instanced quads (Line2) cost tens of thousands of triangles per frame in software WebGL.
+  const showHalo = !isAutomated()
 
   useEffect(() => {
     let cancelled = false
@@ -40,6 +43,8 @@ export function BorderLines({ night = false }: { night?: boolean }) {
   }, [invalidate])
 
   const points = useMemo(() => (data ? segmentPoints(data) : null), [data])
+  const coreGeometry = useMemo(() => (points ? pointsToGeometry(points) : null), [points])
+  useEffect(() => () => coreGeometry?.dispose(), [coreGeometry])
 
   useFrame(({ camera }) => {
     const zoom = Math.min(
@@ -51,41 +56,52 @@ export function BorderLines({ night = false }: { night?: boolean }) {
     if (haloRef.current) {
       haloRef.current.material.opacity = night ? 0.34 + 0.18 * closeup : 0.44 + 0.2 * closeup
     }
-    if (coreRef.current) {
-      coreRef.current.material.opacity = night ? 0.52 + 0.2 * closeup : 0.74 + 0.16 * closeup
+    if (coreMatRef.current) {
+      coreMatRef.current.opacity = night ? 0.52 + 0.2 * closeup : 0.74 + 0.16 * closeup
     }
   })
 
-  if (!points) return null
+  if (!points || !coreGeometry) return null
 
   return (
     <group>
-      <group scale={BORDER_HALO_SCALE}>
-        <Line
-          ref={haloRef}
-          segments
-          points={points}
-          color="#050914"
-          lineWidth={night ? 2.1 : 2.6}
+      {showHalo && (
+        <group scale={BORDER_HALO_SCALE}>
+          <Line
+            ref={haloRef}
+            segments
+            points={points}
+            color="#050914"
+            lineWidth={night ? 2.1 : 2.6}
+            transparent
+            opacity={night ? 0.4 : 0.52}
+            depthWrite={false}
+            raycast={() => null}
+          />
+        </group>
+      )}
+      <lineSegments geometry={coreGeometry} raycast={() => null}>
+        <lineBasicMaterial
+          ref={coreMatRef}
+          color={night ? '#93b8ff' : '#e2edf8'}
           transparent
-          opacity={night ? 0.4 : 0.52}
+          opacity={night ? 0.58 : 0.8}
           depthWrite={false}
-          raycast={() => null}
         />
-      </group>
-      <Line
-        ref={coreRef}
-        segments
-        points={points}
-        color={night ? '#93b8ff' : '#e2edf8'}
-        lineWidth={1.15}
-        transparent
-        opacity={night ? 0.58 : 0.8}
-        depthWrite={false}
-        raycast={() => null}
-      />
+      </lineSegments>
     </group>
   )
+}
+
+function pointsToGeometry(points: Vector3[]): BufferGeometry {
+  const positions = new Float32Array(points.length * 3)
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i]
+    positions[i * 3] = p.x
+    positions[i * 3 + 1] = p.y
+    positions[i * 3 + 2] = p.z
+  }
+  return new BufferGeometry().setAttribute('position', new Float32BufferAttribute(positions, 3))
 }
 
 /** Start and end of every little segment of every border line, as pairs of points. */

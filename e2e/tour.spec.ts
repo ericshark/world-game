@@ -3,7 +3,7 @@ import { openGame, pinTarget } from './helpers'
 
 test('the tour coaches a new player through three finds', async ({ page }) => {
   await openGame(page)
-  await page.getByRole('button', { name: /Take the one-minute tour/ }).click()
+  await page.getByRole('button', { name: /Take the one-minute guided tour/ }).click()
   await page.waitForFunction(() => window.__worldGame !== undefined)
 
   const coach = page.locator('.coach')
@@ -24,15 +24,15 @@ test('the tour coaches a new player through three finds', async ({ page }) => {
 
   // Offered once: the home screen moves on to goals.
   await page.getByRole('button', { name: 'Home' }).click()
-  await expect(page.getByText('Take the one-minute tour')).toHaveCount(0)
+  await expect(page.getByText(/Take the one-minute guided tour/)).toHaveCount(0)
   await expect(page.getByText('Next goal')).toBeVisible()
 })
 
 test('the tour can be skipped', async ({ page }) => {
   await openGame(page)
-  await page.getByRole('button', { name: 'No thanks' }).click()
-  await expect(page.getByText('Take the one-minute tour')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Dismiss tour' }).click()
+  await expect(page.getByText(/Take the one-minute guided tour/)).toHaveCount(0)
   await page.reload()
   await openGame(page)
-  await expect(page.getByText('Take the one-minute tour')).toHaveCount(0)
+  await expect(page.getByText(/Take the one-minute guided tour/)).toHaveCount(0)
 })

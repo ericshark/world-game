@@ -10,22 +10,38 @@ async function waitForQuiz(page: Page) {
   await page.waitForFunction(() => window.__worldGame !== undefined)
 }
 
+type SubStep = { kind: 'done' } | { kind: 'next' | 'choose' | 'pin'; seen: string }
+
 async function finishSubSession(page: Page) {
-  for (let step = 0; step < 50; step++) {
-    if (await page.getByTestId('summary-total').isVisible()) return
-    const { phase } = await snapshot(page).catch(() => ({ phase: null }))
-    if (phase === 'revealed') {
+  let seen = ''
+  for (let step = 0; step < 200; step++) {
+    const next = await page
+      .waitForFunction(
+        (lastSeen): SubStep | false => {
+          if (document.querySelector('[data-testid="summary-total"]')) return { kind: 'done' }
+          const state = window.__worldGame?.snapshot()
+          if (!state) return false
+          const key = `${state.round}:${state.phase}`
+          if (key === lastSeen) return false
+          if (state.phase === 'revealed') return { kind: 'next', seen: key }
+          if (state.phase !== 'open') return false
+          if (document.querySelector('.choice-grid button')) return { kind: 'choose', seen: key }
+          return { kind: 'pin', seen: key }
+        },
+        seen,
+        { polling: 100, timeout: 60_000 },
+      )
+      .then((handle) => handle.jsonValue() as Promise<SubStep>)
+    if (next.kind === 'done') return
+    seen = next.seen
+    if (next.kind === 'next') {
       await page.getByRole('button', { name: /^(Next|See results)$/ }).click()
-    } else if (phase === 'open') {
-      const choices = page.locator('.choice-grid button')
-      if ((await choices.count()) > 0) {
-        await choices.first().click()
-      } else {
-        await pinTarget(page)
-        await page.getByRole('button', { name: 'Confirm' }).click()
-      }
+    } else if (next.kind === 'choose') {
+      await page.locator('.choice-grid button').first().click()
+    } else {
+      await pinTarget(page)
+      await page.getByRole('button', { name: 'Confirm' }).click()
     }
-    await page.waitForTimeout(150)
   }
   throw new Error('The subdivision session did not finish')
 }

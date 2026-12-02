@@ -9,7 +9,7 @@ test('Rare Earth: name, place, reveal, and no repeats', async ({ page }) => {
   const input = page.getByRole('combobox')
   await input.fill('France')
   await input.press('Enter')
-  await expect(page.locator('.prompt__sub')).toContainText('Now find France')
+  await expect(page.locator('.prompt__sub')).toContainText('Now place France on the globe')
   await pinTarget(page)
   await page.getByRole('button', { name: 'Confirm' }).click()
   await expect(page.getByTestId('round-result')).toContainText('accepted answers')

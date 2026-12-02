@@ -37,7 +37,7 @@ test('a ranked daily is played once, even when the browser forgets its progress'
 test('without a server the daily is offline practice, and says so', async ({ page }) => {
   await page.route('**/api/**', (route) => route.abort())
   await openGame(page, '/#/daily')
-  await expect(page.getByText('dailies are offline practice and are not ranked')).toBeVisible()
+  await expect(page.getByText('dailies run as offline practice and are not ranked')).toBeVisible()
   await playMystery(page)
   await expect(page.locator('.daily-share__text')).toContainText('Mystery country')
 })

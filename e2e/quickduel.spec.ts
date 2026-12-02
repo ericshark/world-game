@@ -38,6 +38,6 @@ test('two players are matched and start a duel', async ({ browser }) => {
 test('a waiting player can cancel', async ({ browser }) => {
   const ana = await queuedPlayer(browser, 'Ana')
   await expect(ana.getByRole('heading', { name: 'Looking for an opponent…' })).toBeVisible()
-  await ana.getByRole('button', { name: 'Cancel' }).click()
+  await ana.getByRole('button', { name: 'Cancel search' }).click()
   await expect(ana).toHaveURL(/#\/$/)
 })
