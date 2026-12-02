@@ -61,6 +61,6 @@ completed on 2026-11-23 across server, auth, realtime WebSocket, config, and fro
 - No CAPTCHA or permanent account lockout on auth endpoints; per-IP and per-email rate limits apply.
 - `POST /api/usage` is cookie-less and unauthenticated by design; a distributed flood from many
   addresses can inflate daily aggregate counts without exposing or corrupting player data.
-- Real client IPs on Render depend on `CF-Connecting-IP` (`CLIENT_IP_HEADER=cf-connecting-ip`);
-  actual forwarding headers on live Render, plus live OAuth, Resend, Litestream R2, and Fly.io
-  deployments, have not been tested end-to-end with external production credentials.
+- Real client IPs on Heroku come from the last `X-Forwarded-For` entry, which Heroku's router
+  appends (`TRUST_PROXY=1`, `CLIENT_IP_HEADER=x-forwarded-for`). Live OAuth, Resend, and Fly.io
+  deployments have not been tested end-to-end with external production credentials.

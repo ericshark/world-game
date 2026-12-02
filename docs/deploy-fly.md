@@ -1,6 +1,6 @@
 # Deploying World Game to Fly.io
 
-> **Not the live setup.** The site currently runs on Render's free plan; see
+> **Not the live setup.** The site currently runs on Heroku; see
 > [deployment.md](deployment.md). This guide is the prepared path for moving to an
 > always-on Fly.io machine. It has not been run.
 

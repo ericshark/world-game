@@ -65,9 +65,7 @@ export function loadConfig(env: Env = process.env, overrides: Partial<ServerConf
   if (production && !env.DAILY_SECRET) {
     throw new Error('DAILY_SECRET must be set in production.')
   }
-  const rawOrigin =
-    overrides.publicOrigin ??
-    (env.PUBLIC_ORIGIN || env.RENDER_EXTERNAL_URL || `http://localhost:${port}`)
+  const rawOrigin = overrides.publicOrigin ?? (env.PUBLIC_ORIGIN || `http://localhost:${port}`)
   const config: ServerConfig = {
     port,
     host: env.HOST ?? '0.0.0.0',

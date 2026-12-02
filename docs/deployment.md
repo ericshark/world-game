@@ -24,7 +24,7 @@ Settings are Heroku config vars (`heroku config -a ericz-world-game`):
 | `PUBLIC_ORIGIN`                   | `https://world-game.ericzwierzynski.dev`. Rooms and sign-in work only from this address.          |
 | `TRUST_PROXY`, `CLIENT_IP_HEADER` | `1` and `x-forwarded-for`. The server reads the last entry, the address Heroku's router appended. |
 | `DATABASE_PATH`                   | `/tmp/world-game.sqlite` (the dyno disk; restored from R2 on start)                               |
-| `DAILY_SECRET`                    | carried over from Render. Must never change, or the daily puzzle changes.                         |
+| `DAILY_SECRET`                    | set once at launch. Must never change, or the daily puzzle changes.                               |
 | `LITESTREAM_*`                    | the R2 backup (next section)                                                                      |
 
 Cost: $7 a month at most (billed by the second) from the Heroku student credit, plus $0 for R2.
@@ -41,8 +41,8 @@ What this setup does not give:
 
 R2 bucket `world-game-backup` (Eastern North America), with an R2 API token limited to that bucket.
 On start, the container restores the database from the bucket. While running, it ships changes
-about every ten seconds, so a hard kill can lose the last few seconds. Restart tests on Render and
-on Heroku (2026-11-30) kept a guest session.
+about every ten seconds, so a hard kill can lose the last few seconds. A restart test on Heroku
+(2026-11-30) kept a guest session.
 
 **Only one server may replicate to the bucket at a time.** Before starting another host with the
 same `LITESTREAM_REPLICA_URL`, stop the old one, or the backup is corrupted.
@@ -53,17 +53,9 @@ To set it up on a new host: create the bucket and a token limited to it, then se
 `LITESTREAM_ACCESS_KEY_ID` and `LITESTREAM_SECRET_ACCESS_KEY`. The log should say `replicating to`,
 and no longer warn `no-backup`.
 
-### Fallback: Render
+### Alternatives
 
-The old Render Free service `world-game` (from [render.yaml](../render.yaml)) is **suspended**, not
-deleted. To fall back:
-
-1. Scale the Heroku dyno to 0 (`heroku ps:scale web=0 -a ericz-world-game`).
-2. Resume the Render service.
-3. Point the `world-game` CNAME back to `world-game-0qhx.onrender.com`.
-
-Render Free sleeps after about 15 idle minutes, which ends open rooms. [deploy-fly.md](deploy-fly.md)
-is an older, unused plan for Fly.io.
+[deploy-fly.md](deploy-fly.md) is an older, unused plan for Fly.io.
 
 The rest of this page is background that applies to any host: the design, sizing, settings, a VM
 alternative, the backup drill and how to watch the server.
@@ -132,7 +124,7 @@ need rooms and the queue shared between processes, which is real work and not pl
 
 ## For a paid launch: decisions and accounts (all need the owner)
 
-1. Pick the host (a paid Render instance, Fly.io or a Hetzner VM) and buy it.
+1. Pick the host (Fly.io or a Hetzner VM) and buy it.
 2. Register the domain and point it at Cloudflare.
 3. Create the Cloudflare R2 bucket and an API token limited to it.
 4. Create the Resend account, verify the sending domain, create an API key.
@@ -158,7 +150,7 @@ need rooms and the queue shared between processes, which is real work and not pl
 | `GOOGLE_*`, `GITHUB_*`        | optional; callbacks `https://your.domain/api/auth/google/callback` and `…/github/callback` |
 | `METRICS_TOKEN`               | opens `/admin/counters` for monitoring                                                     |
 | `LITESTREAM_*`                | the backup bucket (see below)                                                              |
-| `VITE_PRIVACY_CONTACT`        | build-time contact email shown on `/#/privacy` (configured in `render.yaml` & `fly.toml`)  |
+| `VITE_PRIVACY_CONTACT`        | build-time contact email shown on `/#/privacy` (configured in `heroku.yml` & `fly.toml`)   |
 
 ## Deploy on a VM (Hetzner)
 
