@@ -3809,7 +3809,9 @@ textarea {
     bottom: auto;
     transform: none;
     width: min(310px, 36vw);
-    max-height: calc(100dvh - var(--topnav-h) - 20px - var(--safe-top) - var(--keyboard-inset, 0px));
+    max-height: calc(
+      100dvh - var(--topnav-h) - 20px - var(--safe-top) - var(--keyboard-inset, 0px)
+    );
     overflow-y: auto;
   }
 

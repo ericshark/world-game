@@ -42,7 +42,10 @@ export function BorderLines({ night = false }: { night?: boolean }) {
   const points = useMemo(() => (data ? segmentPoints(data) : null), [data])
 
   useFrame(({ camera }) => {
-    const zoom = Math.min(1, Math.max(0, (camera.position.length() - 1) / (MAX_CAMERA_DISTANCE - 1)))
+    const zoom = Math.min(
+      1,
+      Math.max(0, (camera.position.length() - 1) / (MAX_CAMERA_DISTANCE - 1)),
+    )
     // Close-up (zoom -> 0) gets crisp contrast; full-globe overview (zoom -> 1) softens slightly.
     const closeup = 1 - zoom
     if (haloRef.current) {

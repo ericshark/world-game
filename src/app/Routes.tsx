@@ -217,7 +217,9 @@ export function Routes({ route }: { route: Route }) {
   if (isShellRoute(route)) {
     return (
       <AppShell route={route}>
-        <Suspense fallback={<div className="panel side-panel side-panel--loading" aria-busy="true" />}>
+        <Suspense
+          fallback={<div className="panel side-panel side-panel--loading" aria-busy="true" />}
+        >
           <CurrentRoute route={route} />
         </Suspense>
       </AppShell>

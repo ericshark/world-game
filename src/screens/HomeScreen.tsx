@@ -38,7 +38,12 @@ export function HomeScreen() {
         </h2>
         <div className="home-list">
           {accessibleModes.map((mode, idx) => (
-            <ModeRow key={mode.key} mode={mode} featured={idx === 0} onOpen={() => openMode(mode)} />
+            <ModeRow
+              key={mode.key}
+              mode={mode}
+              featured={idx === 0}
+              onOpen={() => openMode(mode)}
+            />
           ))}
         </div>
       </section>

@@ -373,26 +373,28 @@ export function TopNav({ route }: { route: Route }) {
           {(Object.keys(menus) as CategoryKey[]).map((key) => (
             <div key={key} className="topnav__mobile-section">
               <p className="topnav__mobile-heading">{menus[key].label}</p>
-              {menus[key].groups.flatMap((g) => g.items).map((item) => (
-                <button
-                  key={item.label}
-                  type="button"
-                  className={`topnav__item${item.active ? ' is-active' : ''}`}
-                  aria-current={item.active ? 'page' : undefined}
-                  onClick={() => go(item.to)}
-                >
-                  <span className="topnav__item-icon">
-                    <Icon name={item.icon} size={15} />
-                  </span>
-                  <span className="topnav__item-body">
-                    <span className="topnav__item-title">
-                      {item.label}
-                      {item.badge && <span className="hud-badge">{item.badge}</span>}
+              {menus[key].groups
+                .flatMap((g) => g.items)
+                .map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    className={`topnav__item${item.active ? ' is-active' : ''}`}
+                    aria-current={item.active ? 'page' : undefined}
+                    onClick={() => go(item.to)}
+                  >
+                    <span className="topnav__item-icon">
+                      <Icon name={item.icon} size={15} />
                     </span>
-                    <span className="topnav__item-desc">{item.description}</span>
-                  </span>
-                </button>
-              ))}
+                    <span className="topnav__item-body">
+                      <span className="topnav__item-title">
+                        {item.label}
+                        {item.badge && <span className="hud-badge">{item.badge}</span>}
+                      </span>
+                      <span className="topnav__item-desc">{item.description}</span>
+                    </span>
+                  </button>
+                ))}
             </div>
           ))}
         </nav>

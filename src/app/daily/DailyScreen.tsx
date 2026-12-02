@@ -94,16 +94,13 @@ export function DailyScreen({
       <div className="home-list daily__puzzles">
         {PUZZLES.map(({ puzzle, title, text, icon }) => {
           const result = today[puzzle]
-          const started =
-            !result && loadDailyProgress(dateKey, puzzle, dailySeed(dateKey, puzzle))
+          const started = !result && loadDailyProgress(dateKey, puzzle, dailySeed(dateKey, puzzle))
           return (
             <button
               key={puzzle}
               type="button"
               className={`hud-row${puzzle === 'five' && !result ? ' hud-row--accent' : ''}${result ? ' is-done' : ''}`}
-              style={
-                { '--row-accent': puzzle === 'five' ? '#e8c55a' : '#64b5f6' } as CSSProperties
-              }
+              style={{ '--row-accent': puzzle === 'five' ? '#e8c55a' : '#64b5f6' } as CSSProperties}
               disabled={Boolean(result)}
               onClick={() => onPlay(puzzle)}
             >

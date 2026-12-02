@@ -141,165 +141,109 @@ export function LearnScreen({ onClose }: { onClose: () => void }) {
       />
 
       <div className="passport__body">
-          {track === 'countries' ? (
-            <>
-              <div className="field">
-                <p className="field__label">Exams</p>
-                <ul className="lessons">
-                  {REGIONS.map((region) => {
-                    const earned = profile.certificates[region]
-                    const count = geo.playableIds.filter(
-                      (id) => geo.feature(id).properties.region === region,
-                    ).length
-                    return (
-                      <li key={region}>
-                        <button
-                          type="button"
-                          className={`lesson${earned ? ' is-done' : ''}`}
-                          onClick={() => open(examTarget(region))}
-                        >
-                          <span className="lesson__title">{region}</span>
-                          <span className="lesson__names">
-                            Find all {count} countries with no help. Pass with 90%.
-                          </span>
-                          <span className="lesson__progress">
-                            {earned
-                              ? `✓ Certificate · ${new Date(earned).toLocaleDateString()}`
-                              : 'Take exam'}
-                          </span>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-              {REGIONS.map((region) => (
-                <div className="field" key={region}>
-                  <p className="field__label">{region}</p>
-                  <ul className="lessons">
-                    {curriculum
-                      .filter((lesson) => lesson.region === region)
-                      .map((lesson) => {
-                        const { known: done, total } = lessonProgress(countries, lesson)
-                        return (
-                          <li key={lesson.id}>
-                            <button
-                              type="button"
-                              className={`lesson${done === total ? ' is-done' : ''}`}
-                              onClick={() => open(lesson.id)}
-                            >
-                              <span className="lesson__title">{lesson.title}</span>
-                              <span className="lesson__names">
-                                {lesson.ids.map((id) => geo.nameOf(id)).join(', ')}
-                              </span>
-                              <span className="lesson__progress">
-                                {done === total ? '✓ ' : ''}
-                                {done} / {total}
-                              </span>
-                            </button>
-                          </li>
-                        )
-                      })}
-                  </ul>
-                </div>
-              ))}
-            </>
-          ) : track === 'cities' ? (
-            citiesError ? (
-              <p className="error" role="alert">
-                Could not load major cities.{' '}
-                <button type="button" className="button button--link" onClick={retryCities}>
-                  Try again
-                </button>
-              </p>
-            ) : !cities ? (
-              <p className="passport__hint">Loading major cities…</p>
-            ) : (
-              <>
-                <p className="passport__hint">
-                  {knownCities} / {cities.all.length} major cities learned. Cities stay on their own
-                  track and do not affect country ranks.
-                </p>
+        {track === 'countries' ? (
+          <>
+            <div className="field">
+              <p className="field__label">Exams</p>
+              <ul className="lessons">
                 {REGIONS.map((region) => {
-                  const decks = cityDecks.filter((deck) => deck.region === region)
-                  if (decks.length === 0) return null
+                  const earned = profile.certificates[region]
+                  const count = geo.playableIds.filter(
+                    (id) => geo.feature(id).properties.region === region,
+                  ).length
                   return (
-                    <div className="field" key={region}>
-                      <p className="field__label">{region}</p>
-                      <ul className="lessons">
-                        {decks.map((deck) => {
-                          const { known: done, total } = cityDeckProgress(places, deck)
-                          const preview = deck.cityIds
-                            .slice(0, 5)
-                            .map((id) => cities.get(id)?.name ?? id)
-                            .join(', ')
-                          return (
-                            <li key={deck.id}>
-                              <button
-                                type="button"
-                                className={`lesson${done === total ? ' is-done' : ''}`}
-                                onClick={() => open(deck.id)}
-                              >
-                                <span className="lesson__title">{deck.title}</span>
-                                <span className="lesson__names">
-                                  {preview}
-                                  {deck.cityIds.length > 5 ? ', …' : ''}
-                                </span>
-                                <span className="lesson__progress">
-                                  {done === total ? '✓ ' : ''}
-                                  {done} / {total}
-                                </span>
-                              </button>
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    </div>
+                    <li key={region}>
+                      <button
+                        type="button"
+                        className={`lesson${earned ? ' is-done' : ''}`}
+                        onClick={() => open(examTarget(region))}
+                      >
+                        <span className="lesson__title">{region}</span>
+                        <span className="lesson__names">
+                          Find all {count} countries with no help. Pass with 90%.
+                        </span>
+                        <span className="lesson__progress">
+                          {earned
+                            ? `✓ Certificate · ${new Date(earned).toLocaleDateString()}`
+                            : 'Take exam'}
+                        </span>
+                      </button>
+                    </li>
                   )
                 })}
-              </>
-            )
-          ) : null}
-          {track === 'subdivisions' && (
+              </ul>
+            </div>
+            {REGIONS.map((region) => (
+              <div className="field" key={region}>
+                <p className="field__label">{region}</p>
+                <ul className="lessons">
+                  {curriculum
+                    .filter((lesson) => lesson.region === region)
+                    .map((lesson) => {
+                      const { known: done, total } = lessonProgress(countries, lesson)
+                      return (
+                        <li key={lesson.id}>
+                          <button
+                            type="button"
+                            className={`lesson${done === total ? ' is-done' : ''}`}
+                            onClick={() => open(lesson.id)}
+                          >
+                            <span className="lesson__title">{lesson.title}</span>
+                            <span className="lesson__names">
+                              {lesson.ids.map((id) => geo.nameOf(id)).join(', ')}
+                            </span>
+                            <span className="lesson__progress">
+                              {done === total ? '✓ ' : ''}
+                              {done} / {total}
+                            </span>
+                          </button>
+                        </li>
+                      )
+                    })}
+                </ul>
+              </div>
+            ))}
+          </>
+        ) : track === 'cities' ? (
+          citiesError ? (
+            <p className="error" role="alert">
+              Could not load major cities.{' '}
+              <button type="button" className="button button--link" onClick={retryCities}>
+                Try again
+              </button>
+            </p>
+          ) : !cities ? (
+            <p className="passport__hint">Loading major cities…</p>
+          ) : (
             <>
-              <Choice
-                label="Country"
-                layout="chips"
-                value={subPackId}
-                onChange={setSubPackId}
-                options={SUB_PACKS.map((p) => ({ value: p.id, label: p.name }))}
-              />
-              {subError ? (
-                <p className="error" role="alert">
-                  Could not load {packMeta.name}.{' '}
-                  <button type="button" className="button button--link" onClick={retrySub}>
-                    Try again
-                  </button>
-                </p>
-              ) : !subPack || !packProg ? (
-                <p className="passport__hint">Loading {packMeta.name}…</p>
-              ) : (
-                <>
-                  <p className="passport__hint">
-                    {packProg.known} / {packProg.total} {packMeta.name} {packMeta.unitLabel}{' '}
-                    learned. States and provinces stay on their own track and do not affect country
-                    ranks.
-                  </p>
-                  <div className="field">
-                    <p className="field__label">{packMeta.name}</p>
+              <p className="passport__hint">
+                {knownCities} / {cities.all.length} major cities learned. Cities stay on their own
+                track and do not affect country ranks.
+              </p>
+              {REGIONS.map((region) => {
+                const decks = cityDecks.filter((deck) => deck.region === region)
+                if (decks.length === 0) return null
+                return (
+                  <div className="field" key={region}>
+                    <p className="field__label">{region}</p>
                     <ul className="lessons">
-                      {subLessons.map((lesson) => {
-                        const { known: done, total } = subLessonProgress(places, lesson)
+                      {decks.map((deck) => {
+                        const { known: done, total } = cityDeckProgress(places, deck)
+                        const preview = deck.cityIds
+                          .slice(0, 5)
+                          .map((id) => cities.get(id)?.name ?? id)
+                          .join(', ')
                         return (
-                          <li key={lesson.id}>
+                          <li key={deck.id}>
                             <button
                               type="button"
                               className={`lesson${done === total ? ' is-done' : ''}`}
-                              onClick={() => open(lesson.id)}
+                              onClick={() => open(deck.id)}
                             >
-                              <span className="lesson__title">{lesson.title}</span>
+                              <span className="lesson__title">{deck.title}</span>
                               <span className="lesson__names">
-                                {lesson.unitIds.map((id) => subPack.nameOf(id)).join(', ')}
+                                {preview}
+                                {deck.cityIds.length > 5 ? ', …' : ''}
                               </span>
                               <span className="lesson__progress">
                                 {done === total ? '✓ ' : ''}
@@ -311,10 +255,65 @@ export function LearnScreen({ onClose }: { onClose: () => void }) {
                       })}
                     </ul>
                   </div>
-                </>
-              )}
+                )
+              })}
             </>
-          )}
+          )
+        ) : null}
+        {track === 'subdivisions' && (
+          <>
+            <Choice
+              label="Country"
+              layout="chips"
+              value={subPackId}
+              onChange={setSubPackId}
+              options={SUB_PACKS.map((p) => ({ value: p.id, label: p.name }))}
+            />
+            {subError ? (
+              <p className="error" role="alert">
+                Could not load {packMeta.name}.{' '}
+                <button type="button" className="button button--link" onClick={retrySub}>
+                  Try again
+                </button>
+              </p>
+            ) : !subPack || !packProg ? (
+              <p className="passport__hint">Loading {packMeta.name}…</p>
+            ) : (
+              <>
+                <p className="passport__hint">
+                  {packProg.known} / {packProg.total} {packMeta.name} {packMeta.unitLabel} learned.
+                  States and provinces stay on their own track and do not affect country ranks.
+                </p>
+                <div className="field">
+                  <p className="field__label">{packMeta.name}</p>
+                  <ul className="lessons">
+                    {subLessons.map((lesson) => {
+                      const { known: done, total } = subLessonProgress(places, lesson)
+                      return (
+                        <li key={lesson.id}>
+                          <button
+                            type="button"
+                            className={`lesson${done === total ? ' is-done' : ''}`}
+                            onClick={() => open(lesson.id)}
+                          >
+                            <span className="lesson__title">{lesson.title}</span>
+                            <span className="lesson__names">
+                              {lesson.unitIds.map((id) => subPack.nameOf(id)).join(', ')}
+                            </span>
+                            <span className="lesson__progress">
+                              {done === total ? '✓ ' : ''}
+                              {done} / {total}
+                            </span>
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              </>
+            )}
+          </>
+        )}
       </div>
     </SidePanel>
   )

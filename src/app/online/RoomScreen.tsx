@@ -336,117 +336,117 @@ function Lobby({
         <span className="field__hint">Code: {room.code}</span>
       </div>
 
-        <ul className="lobby__members" aria-label="Players">
-          {room.members.map((member) => (
-            <li key={member.id} className={member.connected ? undefined : 'is-away'}>
-              <span className="scoreboard__dot" style={{ background: member.color }} />
-              <span className="lobby__name">
-                {member.name}
-                {member.title && <small> · {titleLabel(member.title)}</small>}
-              </span>
-              {settings.format === 'teams' && member.team && (
-                <span className="tag">Team {member.team}</span>
-              )}
-              {member.id === room.hostId && <span className="tag">Host</span>}
-              {member.id === playerId && <span className="tag">You</span>}
-              {!member.connected ? (
-                <span className="lobby__status">Away</span>
-              ) : (
-                member.id !== room.hostId && (
-                  <span className={`lobby__status${member.ready ? ' is-ready' : ''}`}>
-                    {member.ready ? 'Ready' : 'Not ready'}
-                  </span>
-                )
-              )}
-              {isHost && member.id !== playerId && (
-                <button
-                  type="button"
-                  className="icon-button lobby__kick"
-                  aria-label={`Remove ${member.name}`}
-                  onClick={() => send({ t: 'kick', playerId: member.id })}
-                >
-                  <Icon name="close" size={16} />
-                </button>
-              )}
-            </li>
-          ))}
-          {settings.bots > 0 && (
-            <li className="lobby__bots">
-              + {settings.bots} {settings.bots === 1 ? 'bot' : 'bots'} ({settings.botSkill})
-            </li>
-          )}
-        </ul>
+      <ul className="lobby__members" aria-label="Players">
+        {room.members.map((member) => (
+          <li key={member.id} className={member.connected ? undefined : 'is-away'}>
+            <span className="scoreboard__dot" style={{ background: member.color }} />
+            <span className="lobby__name">
+              {member.name}
+              {member.title && <small> · {titleLabel(member.title)}</small>}
+            </span>
+            {settings.format === 'teams' && member.team && (
+              <span className="tag">Team {member.team}</span>
+            )}
+            {member.id === room.hostId && <span className="tag">Host</span>}
+            {member.id === playerId && <span className="tag">You</span>}
+            {!member.connected ? (
+              <span className="lobby__status">Away</span>
+            ) : (
+              member.id !== room.hostId && (
+                <span className={`lobby__status${member.ready ? ' is-ready' : ''}`}>
+                  {member.ready ? 'Ready' : 'Not ready'}
+                </span>
+              )
+            )}
+            {isHost && member.id !== playerId && (
+              <button
+                type="button"
+                className="icon-button lobby__kick"
+                aria-label={`Remove ${member.name}`}
+                onClick={() => send({ t: 'kick', playerId: member.id })}
+              >
+                <Icon name="close" size={16} />
+              </button>
+            )}
+          </li>
+        ))}
+        {settings.bots > 0 && (
+          <li className="lobby__bots">
+            + {settings.bots} {settings.bots === 1 ? 'bot' : 'bots'} ({settings.botSkill})
+          </li>
+        )}
+      </ul>
 
-        {settings.format === 'teams' && me && (
+      {settings.format === 'teams' && me && (
+        <Choice
+          label="Your side"
+          value={me.team ?? 'A'}
+          onChange={(team) => send({ t: 'team', team })}
+          options={[
+            { value: 'A', label: 'Team A' },
+            { value: 'B', label: 'Team B' },
+          ]}
+        />
+      )}
+
+      {isHost ? (
+        <>
           <Choice
-            label="Your side"
-            value={me.team ?? 'A'}
-            onChange={(team) => send({ t: 'team', team })}
+            label="Format"
+            value={settings.format}
+            onChange={(format) => configure({ format })}
+            options={(['duel', 'party', 'survival', 'teams'] as const).map((value) => ({
+              value,
+              label: FORMAT_LABELS[value],
+            }))}
+          />
+          <Choice
+            label="Rounds"
+            value={settings.content}
+            onChange={(content) => configure({ content })}
             options={[
-              { value: 'A', label: 'Team A' },
-              { value: 'B', label: 'Team B' },
+              { value: 'pinpoint', label: 'Find countries' },
+              { value: 'mixed', label: 'Mixed' },
             ]}
           />
-        )}
-
-        {isHost ? (
-          <>
+          <RegionChoice value={settings.region} onChange={(region) => configure({ region })} />
+          <Choice
+            label="Time per round"
+            value={String(settings.roundMs)}
+            onChange={(roundMs) => configure({ roundMs: Number(roundMs) })}
+            options={BATTLE_ROUND_CHOICES_MS.map((ms) => ({
+              value: String(ms),
+              label: `${ms / 1000} s`,
+            }))}
+          />
+          <Choice
+            label="Bots"
+            layout="chips"
+            value={String(Math.min(settings.bots, maxBots))}
+            onChange={(bots) => configure({ bots: Number(bots) })}
+            options={Array.from({ length: maxBots + 1 }, (_, n) => ({
+              value: String(n),
+              label: String(n),
+            }))}
+          />
+          {settings.bots > 0 && (
             <Choice
-              label="Format"
-              value={settings.format}
-              onChange={(format) => configure({ format })}
-              options={(['duel', 'party', 'survival', 'teams'] as const).map((value) => ({
-                value,
-                label: FORMAT_LABELS[value],
-              }))}
-            />
-            <Choice
-              label="Rounds"
-              value={settings.content}
-              onChange={(content) => configure({ content })}
-              options={[
-                { value: 'pinpoint', label: 'Find countries' },
-                { value: 'mixed', label: 'Mixed' },
-              ]}
-            />
-            <RegionChoice value={settings.region} onChange={(region) => configure({ region })} />
-            <Choice
-              label="Time per round"
-              value={String(settings.roundMs)}
-              onChange={(roundMs) => configure({ roundMs: Number(roundMs) })}
-              options={BATTLE_ROUND_CHOICES_MS.map((ms) => ({
-                value: String(ms),
-                label: `${ms / 1000} s`,
-              }))}
-            />
-            <Choice
-              label="Bots"
+              label="Bot skill"
+              // Chips wrap; four segments with "Cartographer" do not fit a phone's width.
               layout="chips"
-              value={String(Math.min(settings.bots, maxBots))}
-              onChange={(bots) => configure({ bots: Number(bots) })}
-              options={Array.from({ length: maxBots + 1 }, (_, n) => ({
-                value: String(n),
-                label: String(n),
-              }))}
+              value={settings.botSkill}
+              onChange={(botSkill) => configure({ botSkill })}
+              options={BOT_SKILL_OPTIONS}
             />
-            {settings.bots > 0 && (
-              <Choice
-                label="Bot skill"
-                // Chips wrap; four segments with "Cartographer" do not fit a phone's width.
-                layout="chips"
-                value={settings.botSkill}
-                onChange={(botSkill) => configure({ botSkill })}
-                options={BOT_SKILL_OPTIONS}
-              />
-            )}
-          </>
-        ) : (
-          <p className="waiting">
-            {FORMAT_LABELS[settings.format]} ·{' '}
-            {settings.content === 'mixed' ? 'mixed rounds' : 'find countries'} · {settings.region} ·{' '}
-            {settings.roundMs / 1000} s a round
-          </p>
-        )}
+          )}
+        </>
+      ) : (
+        <p className="waiting">
+          {FORMAT_LABELS[settings.format]} ·{' '}
+          {settings.content === 'mixed' ? 'mixed rounds' : 'find countries'} · {settings.region} ·{' '}
+          {settings.roundMs / 1000} s a round
+        </p>
+      )}
     </SidePanel>
   )
 }
