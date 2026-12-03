@@ -53,6 +53,18 @@ async function connect(withSession = true) {
   return { socket, messages, until, send: (m: object) => socket.send(JSON.stringify(m)) }
 }
 
+it('uses the realtime clock for pongs', async () => {
+  const client = await connect(false)
+  clock += 120_000
+  client.send({ t: 'ping', sentAt: 42 })
+  expect(await client.until((message) => message.t === 'pong')).toEqual({
+    t: 'pong',
+    sentAt: 42,
+    serverTime: clock,
+  })
+  client.socket.close()
+})
+
 const queueMessage = (name: string) => ({ t: 'queue', name, color: '#ff6b6b' })
 
 describe('Quick Duel over the socket', () => {

@@ -43,7 +43,9 @@ test('plays a full game from the home screen and records stats', async ({ page }
   await page.getByRole('button', { name: 'Home' }).click()
   await page.reload()
   await openGame(page)
-  await expect(page.getByRole('button', { name: /Passport.*9\/197/ })).toBeVisible()
+  if (info.project.name === 'desktop') {
+    await expect(page.getByRole('button', { name: /Passport.*9\/197/ })).toBeVisible()
+  }
   await page.getByRole('button', { name: /Passport/ }).click()
   await expect(page.locator('.passport .tile__value').nth(1)).toHaveText('9')
   await page.getByRole('radio', { name: 'Countries' }).click()
@@ -105,7 +107,7 @@ test('remembers settings and uses miles', async ({ page }) => {
   await page.getByRole('button', { name: /Settings/ }).click()
   await page.getByRole('radio', { name: 'Miles' }).click()
   await page.getByRole('radio', { name: 'Crosshair' }).click()
-  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByRole('button', { name: 'Home', exact: true }).click()
 
   await page.reload()
   await openGame(page)

@@ -111,7 +111,7 @@ from the first plan was not built. Adding it later needs one extra stored flag.
 
 `npm audit fix` is not run wholesale; only `hono` and `@hono/node-server` were updated, for two
 advisories. Dependabot PRs are merged, not closed, once their checks pass. Each 2.0 milestone is
-tagged `v2-mN` locally; tags do not deploy. Render deploys from `main`, so a push to `main` needs
+tagged `v2-mN` locally; tags do not deploy. Production deploys from `main`, so a push to `main` needs
 the owner's approval. The `codex/world-game-next-level` branch was deleted from the remote.
 
 ## Flags: a separate skill, and the artwork (2026-11-18)

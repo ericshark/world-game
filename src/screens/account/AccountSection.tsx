@@ -1,12 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useApp } from '../../app/AppContext'
 
-/** Reads (once) how an OAuth sign-in ended from the address it returned to. */
-function takeSignInResult(): string | null {
-  const match = /[?&]signin=(\w+)/.exec(window.location.hash)
-  if (!match) return null
-  window.history.replaceState(null, '', '#/settings')
-  return match[1] === 'ok' ? 'Signed in.' : 'That sign-in did not work. Please try again.'
+function signInResult(): string | null {
+  const [, query] = window.location.hash.split('?')
+  const result = new URLSearchParams(query).get('signin')
+  if (result === null) return null
+  return result === 'ok' ? 'Signed in.' : 'That sign-in did not work. Please try again.'
 }
 
 /** Nickname, sign-in and data deletion; absent when there is no game server. */
@@ -16,9 +15,25 @@ export function AccountSection({ onSignIn }: { onSignIn: () => void }) {
   // What is being typed; null shows the saved nickname.
   const [draft, setDraft] = useState<string | null>(null)
   const nickname = draft ?? me?.player.nickname ?? ''
-  const [message, setMessage] = useState<string | null>(takeSignInResult)
+  const [message, setMessage] = useState<string | null>(signInResult)
+  useEffect(() => {
+    const [path, query] = window.location.hash.split('?')
+    const params = new URLSearchParams(query)
+    if (!params.has('signin')) return
+    params.delete('signin')
+    const rest = params.toString()
+    window.history.replaceState(window.history.state, '', rest ? `${path}?${rest}` : path)
+  }, [])
 
-  if (account.status !== 'ready' || !me) return null
+  if (account.status !== 'ready' || !me) {
+    return (
+      message && (
+        <p className="field__hint" role="status">
+          {message}
+        </p>
+      )
+    )
+  }
   const canSignIn = me.providers.email || me.providers.google || me.providers.github
 
   const saveNickname = async (event: FormEvent) => {

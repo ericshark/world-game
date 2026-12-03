@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react'
+import { play } from '../audio/sound'
 
 export interface Option<T extends string> {
   value: T
@@ -38,7 +39,10 @@ export function Choice<T extends string>({
             role="radio"
             aria-checked={option.value === value}
             className="choice__option"
-            onClick={() => onChange(option.value)}
+            onClick={() => {
+              if (option.value !== value) play('uiClick')
+              onChange(option.value)
+            }}
           >
             {option.label}
           </button>
@@ -69,7 +73,10 @@ export function Switch({ label, description, checked, onChange, disabled }: Swit
         role="switch"
         checked={checked}
         disabled={disabled}
-        onChange={(event) => onChange(event.target.checked)}
+        onChange={(event) => {
+          play('uiToggle')
+          onChange(event.target.checked)
+        }}
       />
       <span className="switch__track" aria-hidden="true" />
     </label>

@@ -76,7 +76,7 @@ export class Matchmaker {
   private readonly queue: QueueEntry[] = []
   private readonly db: Database
   private readonly now: () => number
-  private readonly createRoom: () => Room | null
+  private readonly createDuelRoom: () => Room | null
   private readonly onPair?: () => void
   private readonly ratingOf = new Map<string, StoredRating>()
 
@@ -84,12 +84,12 @@ export class Matchmaker {
     db: Database
     geo: GeoData
     now: () => number
-    createRoom: () => Room | null
+    createDuelRoom: () => Room | null
     onPair?: () => void
   }) {
     this.db = deps.db
     this.now = deps.now
-    this.createRoom = deps.createRoom
+    this.createDuelRoom = deps.createDuelRoom
     this.onPair = deps.onPair
   }
 
@@ -151,7 +151,7 @@ export class Matchmaker {
   playBot(playerId: string) {
     const entry = this.queue.find((e) => e.playerId === playerId)
     if (!entry || !entry.offered) return
-    const room = this.createRoom()
+    const room = this.createDuelRoom()
     if (!room) {
       entry.send({ t: 'error', message: 'The server is full. Try again later.' })
       return
@@ -160,8 +160,7 @@ export class Matchmaker {
     this.leave(playerId, false)
     if (this.seat(room, entry)) return
     room.startMatch({ ...QUICK_DUEL_SETTINGS, bots: 1, botSkill: botSkillFor(rating) })
-    entry.send({ t: 'rating', note: { rated: false, rating: Math.round(rating), reason: 'bot' } })
-    // The note is sent up front so it is there when the results appear.
+    room.setRating(room.memberIds[0], { rated: false, rating: Math.round(rating), reason: 'bot' })
   }
 
   private rating(entry: QueueEntry): number {
@@ -189,7 +188,7 @@ export class Matchmaker {
   }
 
   private pair(a: QueueEntry, b: QueueEntry) {
-    const room = this.createRoom()
+    const room = this.createDuelRoom()
     if (!room) return
     this.leave(a.playerId, false)
     this.leave(b.playerId, false)
@@ -201,7 +200,7 @@ export class Matchmaker {
       { entry: b, memberId: idB },
     ]
     const untrusted = this.untrustedReason(a, b)
-    room.onFinish = (report) => this.finish(seats, report, untrusted)
+    room.onFinish = (report) => this.finish(room, seats, report, untrusted)
     room.startMatch(QUICK_DUEL_SETTINGS)
   }
 
@@ -219,6 +218,7 @@ export class Matchmaker {
   }
 
   private finish(
+    room: Room,
     [a, b]: [Seat, Seat],
     report: MatchReport,
     untrusted: 'same-network' | 'repeat-pairing' | null,
@@ -260,7 +260,7 @@ export class Matchmaker {
           rating: Math.round(rating.rating),
           reason: untrusted,
         }
-        seat.entry.send({ t: 'rating', note })
+        room.setRating(seat.memberId, note)
       }
       return
     }
@@ -289,7 +289,7 @@ export class Matchmaker {
         before: Math.round(before[i].rating),
         after: Math.round(next[i].rating),
       }
-      seat.entry.send({ t: 'rating', note })
+      room.setRating(seat.memberId, note)
     })
   }
 }

@@ -1,17 +1,18 @@
 import { useState } from 'react'
+import type { GuideMode } from '../game/profile/settings'
 import { useApp } from './AppContext'
 
-/** A mode's "How to play" card: shown automatically the first time, reopenable with "?". */
-export function useIntro(mode: string, available = true) {
+export function useIntro(mode: GuideMode | 'tutorial', available = true, autoReplay = true) {
   const { preferences, setPreferences } = useApp()
-  const [open, setOpen] = useState(() => available && !preferences.seenIntros.includes(mode))
+  const pending = mode !== 'tutorial' && preferences.pendingGuides.includes(mode)
+  const [open, setOpen] = useState(() => available && autoReplay && pending)
   return {
     open,
     show: () => setOpen(true),
     close: () => {
       setOpen(false)
-      if (!preferences.seenIntros.includes(mode)) {
-        setPreferences({ seenIntros: [...preferences.seenIntros, mode] })
+      if (pending && autoReplay) {
+        setPreferences({ pendingGuides: preferences.pendingGuides.filter((key) => key !== mode) })
       }
     },
   }

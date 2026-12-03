@@ -87,6 +87,7 @@ export const MIGRATIONS: readonly string[] = [
      count INTEGER NOT NULL DEFAULT 0,
      PRIMARY KEY (day, event)
    );`,
+  `CREATE INDEX sessions_expires ON sessions (expires);`,
 ]
 
 export function runMigrations(db: Database, migrations: readonly string[] = MIGRATIONS) {

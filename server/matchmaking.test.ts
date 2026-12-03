@@ -26,12 +26,13 @@ beforeEach(() => {
     db,
     geo,
     now: () => clock,
-    createRoom: () => {
+    createDuelRoom: () => {
       const room = new Room(
         `R${rooms.length}`,
         geo,
         () => clock,
         () => {},
+        'quick-duel',
       )
       rooms.push(room)
       return room
@@ -190,6 +191,41 @@ describe('rating a finished match', () => {
     expect(a.games).toBe(11)
     expect(ratingNote(ana)).toEqual({ rated: true, before: 1500, after: Math.round(a.rating) })
     expect(ratingNote(ben)).toMatchObject({ rated: true, before: 1500 })
+  })
+
+  it('delivers the result to a replaced socket and replays it to a seat that missed the finish', () => {
+    const ana = addPlayer('ana', 1500)
+    const ben = addPlayer('ben', 1500)
+    queue(ana)
+    queue(ben)
+    const room = ana.room!
+    const [anaId] = room.memberIds
+    const tokenOf = ({ messages }: Client) =>
+      messages.find((message) => message.t === 'welcome')!.token
+    const anaReconnected: ServerMessage[] = []
+    const benReconnected: ServerMessage[] = []
+    const sendAna = (message: ServerMessage) => anaReconnected.push(message)
+    const sendBen = (message: ServerMessage) => benReconnected.push(message)
+
+    room.disconnect(ana.entry.send)
+    room.join(ana.entry.name, ana.entry.looks, tokenOf(ana), sendAna)
+    room.disconnect(ben.entry.send)
+    room.phase = 'finished'
+    room.onFinish!({ winnerIds: [anaId], forfeitedIds: [] })
+    expect(room.viewFor(anaId)).toMatchObject({ kind: 'quick-duel', phase: 'finished' })
+    expect(anaReconnected.find((message) => message.t === 'rating')).toMatchObject({
+      note: { rated: true, before: 1500 },
+    })
+    expect(ratingNote(ana)).toBeUndefined()
+    expect(ratingNote(ben)).toBeUndefined()
+
+    room.handle(sendAna, { t: 'lobby' })
+    expect(room.phase).toBe('finished')
+    room.join(ben.entry.name, ben.entry.looks, tokenOf(ben), sendBen)
+    expect(benReconnected.find((message) => message.t === 'rating')).toMatchObject({
+      note: { rated: true, before: 1500 },
+    })
+    expect(loadRating(db, 'ben').games).toBe(11)
   })
 
   it('leaves equal players where they were after a draw', () => {

@@ -229,11 +229,15 @@ describe('http', () => {
     const dist = mkdtempSync(join(tmpdir(), 'wg-dist-'))
     mkdirSync(join(dist, 'data'))
     mkdirSync(join(dist, 'textures'))
+    mkdirSync(join(dist, 'fonts'))
+    mkdirSync(join(dist, 'flags'))
     writeFileSync(join(dist, 'index.html'), '<title>World Game</title>')
     const json = JSON.stringify({ countries: 'x'.repeat(5000) })
     writeFileSync(join(dist, 'data', 'countries.json'), json)
     writeFileSync(join(dist, 'data', 'countries.json.br'), brotliCompressSync(Buffer.from(json)))
     writeFileSync(join(dist, 'textures', 'earth.webp'), 'pretend image')
+    writeFileSync(join(dist, 'fonts', 'demo.woff2'), 'pretend font')
+    writeFileSync(join(dist, 'flags', 'xx.svg'), '<svg/>')
     const site = await startServer({
       config: loadConfig(
         {},
@@ -262,6 +266,14 @@ describe('http', () => {
       expect(
         (await fetch(`${base}/textures/earth.webp?v=abc`)).headers.get('cache-control'),
       ).toMatch(/immutable/)
+      for (const path of ['/fonts/demo.woff2', '/flags/xx.svg']) {
+        const asset = await fetch(`${base}${path}`)
+        expect(asset.status).toBe(200)
+        expect(asset.headers.get('cache-control')).toBe('public, max-age=3600')
+      }
+      expect((await fetch(`${base}/flags/xx.svg?v=abc`)).headers.get('cache-control')).toMatch(
+        /immutable/,
+      )
       // A path that climbs out of the site folder gets the page, never another file.
       const climb = await fetch(`${base}/..%2f..%2fetc%2fpasswd`, {
         headers: { 'accept-encoding': 'br' },

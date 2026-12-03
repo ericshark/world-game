@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useApp } from '../../app/AppContext'
 import { useGlobeStage, useStagePicking, useStageScene } from '../../app/globeStage'
-import { useGlobeShift } from '../../app/useLayoutShift'
 import { REGIONS } from '../../geo/countries'
 import { starsForScore } from '../../app/journey/config'
 import { EXPEDITIONS } from '../../game/modes/expeditions'
@@ -21,6 +20,7 @@ import { frameCountry } from '../../globe/framing'
 import { Choice } from '../../ui/controls'
 import { FactCard } from '../../ui/FactCard'
 import { Icon } from '../../ui/Icon'
+import { SidePanel } from '../../ui/SidePanel'
 import { formatDistance, formatNumber } from '../format'
 import { CountryTable } from './CountryTable'
 import { masteryPaint, MASTERY_STYLE } from './scene'
@@ -48,7 +48,6 @@ export function PassportScreen({ onClose }: { onClose: () => void }) {
   const [tab, setTab] = useState<Tab>('regions')
   const [selected, setSelected] = useState<string | null>(null)
   const [now] = useState(() => Date.now())
-  useGlobeShift({ x: -0.15, y: 0 }, { x: 0, y: 0.22 })
 
   useEffect(() => {
     stage.setAutoRotate(false)
@@ -84,72 +83,66 @@ export function PassportScreen({ onClose }: { onClose: () => void }) {
   const progress = (profile.xp - floor) / (xpForLevel(level + 1) - floor)
 
   return (
-    <div className="screen screen--passport">
-      <section className="panel passport" aria-labelledby="passport-title">
-        <header className="passport__header">
-          <div>
-            <p className="eyebrow">Your World</p>
-            <h1 className="passport__rank" id="passport-title">
-              {rank.title}
-            </h1>
+    <SidePanel
+      title={rank.title}
+      subtitle="Your World Passport"
+      badge={`Level ${level}`}
+      backLabel="Home"
+      onBack={onClose}
+      className="passport"
+      wide
+    >
+      <div className="passport__level">
+        <span>Level {level}</span>
+        <span className="xp-bar" aria-hidden="true">
+          <span style={{ width: `${Math.round(progress * 100)}%` }} />
+        </span>
+        <span className="passport__next">{formatNumber(toNext)} XP to go</span>
+      </div>
+
+      <div className="stat-tiles">
+        {(['mastered', 'found', 'seen'] as const).map((mastery) => (
+          <div className="tile" key={mastery}>
+            <p className="tile__value" style={{ color: MASTERY_STYLE[mastery].color }}>
+              {counts[mastery]}
+            </p>
+            <p className="tile__label">{MASTERY_STYLE[mastery].label}</p>
           </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-            <Icon name="close" />
-          </button>
-        </header>
+        ))}
+      </div>
+      <p className="passport__hint">
+        {rank.next
+          ? `Master ${rank.next.at - counts.mastered} more countries to become a ${rank.next.title}.`
+          : 'You have mastered the whole world.'}{' '}
+        Daily streak: {dailyStreak(profile, now)}.
+      </p>
 
-        <div className="passport__level">
-          <span>Level {level}</span>
-          <span className="xp-bar" aria-hidden="true">
-            <span style={{ width: `${Math.round(progress * 100)}%` }} />
-          </span>
-          <span className="passport__next">{formatNumber(toNext)} XP to go</span>
-        </div>
-
-        <div className="stat-tiles">
-          {(['mastered', 'found', 'seen'] as const).map((mastery) => (
-            <div className="tile" key={mastery}>
-              <p className="tile__value" style={{ color: MASTERY_STYLE[mastery].color }}>
-                {counts[mastery]}
-              </p>
-              <p className="tile__label">{MASTERY_STYLE[mastery].label}</p>
-            </div>
-          ))}
-        </div>
-        <p className="passport__hint">
-          {rank.next
-            ? `Master ${rank.next.at - counts.mastered} more countries to become a ${rank.next.title}.`
-            : 'You have mastered the whole world.'}{' '}
-          Daily streak: {dailyStreak(profile, now)}.
-        </p>
-
-        {selected ? (
-          <CountryCard id={selected} onBack={() => setSelected(null)} />
-        ) : (
-          <>
-            <Choice
-              label="View"
-              value={tab}
-              onChange={setTab}
-              options={[
-                { value: 'regions', label: 'Regions' },
-                { value: 'countries', label: 'Countries' },
-                { value: 'achievements', label: 'Awards' },
-                { value: 'stamps', label: 'Stamps' },
-                { value: 'looks', label: 'Looks' },
-              ]}
-            />
-            <div className="passport__body">
-              {tab === 'regions' && <Regions onSelect={select} />}
-              {tab === 'countries' && <CountryTable />}
-              {tab === 'achievements' && <Achievements />}
-              {tab === 'stamps' && <Stamps />}
-              {tab === 'looks' && <Looks level={level} />}
-            </div>
-          </>
-        )}
-      </section>
-    </div>
+      {selected ? (
+        <CountryCard id={selected} onBack={() => setSelected(null)} />
+      ) : (
+        <>
+          <Choice
+            label="View"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'regions', label: 'Regions' },
+              { value: 'countries', label: 'Countries' },
+              { value: 'achievements', label: 'Awards' },
+              { value: 'stamps', label: 'Stamps' },
+              { value: 'looks', label: 'Looks' },
+            ]}
+          />
+          <div className="passport__body">
+            {tab === 'regions' && <Regions onSelect={select} />}
+            {tab === 'countries' && <CountryTable />}
+            {tab === 'achievements' && <Achievements />}
+            {tab === 'stamps' && <Stamps />}
+            {tab === 'looks' && <Looks level={level} />}
+          </div>
+        </>
+      )}
+    </SidePanel>
   )
 }
 

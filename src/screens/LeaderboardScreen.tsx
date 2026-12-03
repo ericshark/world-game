@@ -4,7 +4,7 @@ import { todayKey } from '../app/today'
 import type { DailyPuzzle } from '../game/core/types'
 import { fetchAllTimeBoard, fetchDailyBoard, fetchDuelBoard, type Board } from '../net/leaderboards'
 import { Choice } from '../ui/controls'
-import { Sheet } from '../ui/Sheet'
+import { SidePanel } from '../ui/SidePanel'
 import { formatNumber } from './format'
 
 type Tab = 'daily' | 'duel' | 'alltime'
@@ -47,7 +47,13 @@ export function LeaderboardScreen({ onClose }: { onClose: () => void }) {
   const result: Loaded = loaded?.key === key ? loaded.result : { status: 'loading' }
 
   return (
-    <Sheet eyebrow="World Game" title="Leaderboards" onClose={onClose} wide>
+    <SidePanel
+      title="Leaderboards"
+      subtitle="Today's rankings, Duel ladder, and all-time averages."
+      backLabel="Home"
+      onBack={onClose}
+      wide
+    >
       {account.status === 'checking' ? (
         <p className="sheet__text" role="status">
           One moment.
@@ -83,7 +89,7 @@ export function LeaderboardScreen({ onClose }: { onClose: () => void }) {
           <BoardView tab={tab} result={result} />
         </>
       )}
-    </Sheet>
+    </SidePanel>
   )
 }
 

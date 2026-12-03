@@ -1,0 +1,156 @@
+/* Self-hosted HUD typography — precached by sw.js for 100% offline play */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/space-grotesk-latin-500-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/space-grotesk-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-sans-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-sans-latin-500-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-sans-latin-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-mono-latin-600-normal.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Typography */
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Orbital Cartography HUD Palette */
+  --bg: #03050c;
+  --panel: rgb(7 11 20 / 0.74);
+  --panel-elevated: rgb(10 16 28 / 0.9);
+  --panel-solid: #0a101c;
+  --panel-border: rgb(208 226 255 / 0.14);
+  --panel-border-strong: rgb(208 226 255 / 0.3);
+  --hover: rgb(208 226 255 / 0.065);
+  --active-tint: rgb(232 197 90 / 0.12);
+
+  /* Ink */
+  --text: #eef3fa;
+  --text-muted: #9ab0cc;
+  --text-faint: #6f84a1;
+
+  /* Semantic & Accent */
+  --accent: #e8c55a;
+  --accent-bright: #f4d678;
+  --accent-text: #120e04;
+  --info: #64b5f6;
+  --danger: #f87171;
+  --success: #4ade80;
+
+  /* Scoring tones */
+  --tone-perfect: #4ade80;
+  --tone-great: #a3e635;
+  --tone-good: #e8c55a;
+  --tone-close: #fb923c;
+  --tone-miss: #f87171;
+
+  /* Geometry — sharp, angular HUD */
+  --radius: 2px;
+  --radius-sm: 2px;
+  --radius-none: 0px;
+  --shadow: 0 8px 28px rgb(0 0 0 / 0.36);
+
+  /* Layout metrics */
+  --topnav-h: 48px;
+  --sidepanel-w: 380px;
+  --gutter: 16px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  /* Scrollbar tokens (>=3:1 contrast against track) */
+  --scrollbar-thumb: #516582;
+  --scrollbar-track: #0b111e;
+
+  /* Motion */
+  --ease-hud: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-med: 180ms;
+
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--bg);
+  accent-color: var(--accent);
+  caret-color: var(--accent);
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: rgb(232 197 90 / 0.3);
+  color: var(--text);
+}
+
+/* Standard scrollbar theming with WebKit fallback gated behind @supports */
+.hud-scroll {
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: auto;
+}
+
+@supports not (scrollbar-color: auto) {
+  .hud-scroll {
+    scrollbar-width: auto;
+  }
+
+  .hud-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .hud-scroll::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+  }
+
+  .hud-scroll::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}

@@ -29,9 +29,26 @@ test('service worker precaches shell, core data, and textures for offline play',
   expect(cached).toContain('/data/cities.json')
   expect(cached).toContain('/textures/earth-4k.webp')
   expect(cached).toContain('/textures/night-4k.webp')
+  expect(cached).toContain('/fonts/space-grotesk-latin-500-normal.woff2')
+
+  const flagUrl = await page.evaluate(async () => {
+    const cache = await caches.open(
+      (await caches.keys()).find((key) => key.startsWith('world-game-'))!,
+    )
+    const data = (await cache.keys()).find(
+      (request) => new URL(request.url).pathname === '/data/countries.json',
+    )!
+    const url = '/flags/fr.svg' + new URL(data.url).search
+    await fetch(url)
+    return url
+  })
+  await expect
+    .poll(() => page.evaluate(async (url) => Boolean(await caches.match(url)), flagUrl))
+    .toBe(true)
 
   await context.setOffline(true)
   await page.reload()
+  expect(await page.evaluate(async (url) => (await fetch(url)).ok, flagUrl)).toBe(true)
   await expect(page.getByRole('status').filter({ hasText: 'Loading Earth' })).toBeHidden({
     timeout: 60_000,
   })

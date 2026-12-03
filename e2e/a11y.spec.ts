@@ -127,10 +127,10 @@ test.describe('accessibility', () => {
     })
   }
 
-  test('the first-time rules card', async ({ page }) => {
+  test('the on-demand rules dialog', async ({ page }) => {
     await openGame(page, '/')
-    await page.getByRole('button', { name: /^Pinpoint/ }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Play', exact: true }).click()
+    await startMode(page, 'Pinpoint')
+    await page.getByRole('button', { name: 'How to play' }).click()
     await page.getByRole('button', { name: 'Got it' }).waitFor()
     await audit(page, 'how to play')
   })
