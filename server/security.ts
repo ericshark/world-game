@@ -4,7 +4,13 @@ import type { ServerConfig } from './config'
 
 /** The headers every response carries, including a content security policy for the page. */
 export function securityHeaders(config: ServerConfig): MiddlewareHandler {
-  const socketOrigin = config.publicOrigin.replace(/^http/, 'ws')
+  const connectOrigins = new Set([config.publicOrigin.replace(/^http/, 'ws')])
+  for (const origin of config.allowedOrigins) {
+    const url = URL.parse(origin)
+    if (!url || !['http:', 'https:'].includes(url.protocol) || url.origin !== origin) continue
+    connectOrigins.add(url.origin)
+    connectOrigins.add(url.origin.replace(/^http/, 'ws'))
+  }
   const https = config.publicOrigin.startsWith('https:')
   const policy = [
     "default-src 'self'",
@@ -15,7 +21,7 @@ export function securityHeaders(config: ServerConfig): MiddlewareHandler {
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
     // The real-time connection must be named: not every browser reads 'self' as ws://.
-    `connect-src 'self' ${socketOrigin}`,
+    `connect-src 'self' ${[...connectOrigins].join(' ')}`,
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",

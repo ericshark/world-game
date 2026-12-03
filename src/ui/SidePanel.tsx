@@ -72,7 +72,14 @@ export function SidePanel({
           {headerAction}
         </div>
       </header>
-      <div className="side-panel__body hud-scroll">{children}</div>
+      <div
+        className="side-panel__body hud-scroll"
+        role="region"
+        aria-labelledby={titleId}
+        tabIndex={0}
+      >
+        {children}
+      </div>
       {footer && <footer className="side-panel__footer">{footer}</footer>}
     </section>
   )

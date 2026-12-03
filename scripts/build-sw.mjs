@@ -1,28 +1,12 @@
 // Generates dist/sw.js after `vite build`, precaching the app shell, built chunks, core geography
 // data, and 4K phone textures so the whole game can run offline when installed.
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { assetVersion } from './asset-version.ts'
 
 const DIST = new URL('../dist', import.meta.url).pathname
-const PUBLIC_DATA = new URL('../public/data', import.meta.url).pathname
-const PUBLIC_TEXTURES = new URL('../public/textures', import.meta.url).pathname
 const PUBLIC_FONTS = new URL('../public/fonts', import.meta.url).pathname
-
-function assetVersion() {
-  const hash = createHash('sha1')
-  const walk = (directory, label) => {
-    for (const name of readdirSync(directory).sort()) {
-      const full = join(directory, name)
-      const rel = `${label}/${name}`
-      if (statSync(full).isDirectory()) walk(full, rel)
-      else hash.update(rel).update(readFileSync(full))
-    }
-  }
-  walk(PUBLIC_DATA, 'public/data')
-  walk(PUBLIC_TEXTURES, 'public/textures')
-  return hash.digest('hex').slice(0, 10)
-}
 
 const version = assetVersion()
 const assetsDir = join(DIST, 'assets')
@@ -89,7 +73,13 @@ const FALLBACK_EARTH = ${JSON.stringify(`/textures/earth-4k.webp?v=${version}`)}
 const FALLBACK_NIGHT = ${JSON.stringify(`/textures/night-4k.webp?v=${version}`)}
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)))
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.addAll(PRECACHE_URLS.map((url) =>
+        url.startsWith('/fonts/') ? new Request(url, { cache: 'reload' }) : url
+      ))
+    )
+  )
 })
 
 self.addEventListener('activate', (event) => {

@@ -34,8 +34,12 @@ What this setup does not give:
 - **A disk.** The dyno's filesystem is erased on every deploy and on Heroku's daily restart.
   Litestream restores the database from R2 on start, so data survives. A room that is open during
   a restart ends.
-- **Sign-in.** Email and OAuth sign-in are not configured, so progress stays in one browser. Add
-  `GITHUB_*` or `GOOGLE_*` (free), or a verified `MAIL_FROM` with `RESEND_API_KEY`.
+- **Optional sign-in.** Guest play includes nicknames, ranked dailies, leaderboards, and multiplayer.
+  To enable cross-device sign-in, use a verified `MAIL_FROM` with `RESEND_API_KEY`, or configure
+  `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` or `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`.
+  Register the callback at `PUBLIC_ORIGIN` plus `/api/auth/google/callback` or `/api/auth/github/callback`.
+- **Optional admin counters.** Set `METRICS_TOKEN` and send it as a bearer token to
+  `GET /admin/counters`. With the token unset, the endpoint returns 404.
 
 ### Backups (Litestream to Cloudflare R2, on since 2026-11-30)
 
@@ -55,8 +59,6 @@ and no longer warn `no-backup`.
 
 ### Alternatives
 
-[deploy-fly.md](deploy-fly.md) is an older, unused plan for Fly.io.
-
 The rest of this page is background that applies to any host: the design, sizing, settings, a VM
 alternative, the backup drill and how to watch the server.
 
@@ -68,7 +70,7 @@ A free CDN (Cloudflare) in front caches the hashed assets and terminates TLS. Th
 else to run: no separate database server, queue or cache.
 
 ```
-players ── Cloudflare (DNS, CDN, TLS) ── VM or Fly machine ── node dist-server/index.js ── SQLite
+players ── Cloudflare (DNS, CDN, TLS) ── Heroku dyno ── node dist-server/index.js ── SQLite
                                                                         └─ Litestream ── R2 bucket
 ```
 
@@ -77,19 +79,18 @@ players ── Cloudflare (DNS, CDN, TLS) ── VM or Fly machine ── node d
 These are from search results, not the providers' price pages, and prices moved a lot in 2026
 (Hetzner raised cloud prices in April and June).
 
-| Item                          | Estimate                                                                                                                            |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Hetzner Cloud, 2 vCPU / 4 GB  | CX22 was replaced by CX23; reported at about €5.5–6 a month with an IPv4 address (€0.50). Sources disagree: check hetzner.com/cloud |
-| or Fly.io shared-cpu-1x, 1 GB | About $5.70–5.90 a month, plus $0.15 per GB-month for the volume (1 GB is plenty)                                                   |
-| Cloudflare R2 (backups)       | Free up to 10 GB, 1 million writes and 10 million reads a month; then $0.015 per GB-month                                           |
-| Cloudflare DNS and CDN        | Free plan                                                                                                                           |
-| Resend (sign-in email)        | Free: 3,000 emails a month, at most 100 a day. Pro is $20 a month for 50,000                                                        |
-| Domain                        | About $10–15 a year (not priced here)                                                                                               |
-| **Total at launch scale**     | **About $6–8 a month plus the domain**, inside the $5–10 target                                                                     |
+| Item                         | Estimate                                                                                                                            |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Hetzner Cloud, 2 vCPU / 4 GB | CX22 was replaced by CX23; reported at about €5.5–6 a month with an IPv4 address (€0.50). Sources disagree: check hetzner.com/cloud |
+| Cloudflare R2 (backups)      | Free up to 10 GB, 1 million writes and 10 million reads a month; then $0.015 per GB-month                                           |
+| Cloudflare DNS and CDN       | Free plan                                                                                                                           |
+| Resend (sign-in email)       | Free: 3,000 emails a month, at most 100 a day. Pro is $20 a month for 50,000                                                        |
+| Domain                       | About $10–15 a year (not priced here)                                                                                               |
+| **Total at launch scale**    | **About $6–8 a month plus the domain**, inside the $5–10 target                                                                     |
 
 Sources: [Hetzner's 2026 price rise](https://findstack.com/resources/hetzner-price-increase-2026),
 [a cloud price comparison](https://kimmo.suominen.com/stuff/cpc-2026-08.txt),
-[Fly.io pricing](https://fly.io/docs/pricing/), [R2 pricing](https://developers.cloudflare.com/r2/platform/pricing/),
+[R2 pricing](https://developers.cloudflare.com/r2/platform/pricing/),
 [Resend pricing](https://resend.com/pricing.md),
 [Litestream releases](https://github.com/benbjohnson/litestream/releases) (the Dockerfile pins
 `0.5.17`, checked in the restore drill on 2026-10-26).
@@ -124,7 +125,7 @@ need rooms and the queue shared between processes, which is real work and not pl
 
 ## For a paid launch: decisions and accounts (all need the owner)
 
-1. Pick the host (Fly.io or a Hetzner VM) and buy it.
+1. Choose a host using the deployment workflow.
 2. Register the domain and point it at Cloudflare.
 3. Create the Cloudflare R2 bucket and an API token limited to it.
 4. Create the Resend account, verify the sending domain, create an API key.
@@ -145,12 +146,12 @@ need rooms and the queue shared between processes, which is real work and not pl
 | `DAILY_SECRET`                | the long secret; the server refuses to start in production without it                      |
 | `DATABASE_PATH`               | `/data/world-game.sqlite` on the persistent volume                                         |
 | `TRUST_PROXY`                 | `1` behind Cloudflare or Caddy, so limits see the player's address                         |
-| `CLIENT_IP_HEADER`            | `fly-client-ip` on Fly.io (its proxy appends to `X-Forwarded-For`); empty elsewhere        |
+| `CLIENT_IP_HEADER`            | `x-forwarded-for` on Heroku; empty for the Caddy VM example                                |
 | `RESEND_API_KEY`, `MAIL_FROM` | sign-in email (without them, magic links cannot be sent in production)                     |
 | `GOOGLE_*`, `GITHUB_*`        | optional; callbacks `https://your.domain/api/auth/google/callback` and `…/github/callback` |
 | `METRICS_TOKEN`               | opens `/admin/counters` for monitoring                                                     |
 | `LITESTREAM_*`                | the backup bucket (see below)                                                              |
-| `VITE_PRIVACY_CONTACT`        | build-time contact email shown on `/#/privacy` (configured in `heroku.yml` & `fly.toml`)   |
+| `VITE_PRIVACY_CONTACT`        | build-time contact email shown on `/#/privacy` (configured in `heroku.yml`)                |
 
 ## Deploy on a VM (Hetzner)
 
@@ -168,10 +169,6 @@ On a VM, set `TRUST_PROXY=1` in `.env` (Caddy replaces `X-Forwarded-For`, so lea
 `CLIENT_IP_HEADER` empty), and firewall port 8789 or keep the compose file's `127.0.0.1` binding so
 nobody can reach the app around the proxy. With Cloudflare's proxy in front, also allow only
 Cloudflare's addresses to reach ports 80 and 443, since `CF-Connecting-IP` is believed as sent.
-
-Fly.io has its own guide: [deploy-fly.md](deploy-fly.md). It uses `fly.toml`: one always-on machine, a
-volume at `/data`, and `CLIENT_IP_HEADER=fly-client-ip`, because Fly's proxy appends to
-`X-Forwarded-For`.
 
 ## Backups
 

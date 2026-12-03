@@ -145,7 +145,8 @@ function relativeRoot(distDir: string) {
  */
 export function cacheControl(path: string, versioned: boolean): string {
   if (path.startsWith('/assets/')) return 'public, max-age=31536000, immutable'
-  if (path.startsWith('/textures/') || path.startsWith('/data/')) {
+  if (path.startsWith('/fonts/')) return 'public, max-age=3600'
+  if (path.startsWith('/textures/') || path.startsWith('/data/') || path.startsWith('/flags/')) {
     return versioned ? 'public, max-age=31536000, immutable' : 'public, max-age=3600'
   }
   return 'no-cache'

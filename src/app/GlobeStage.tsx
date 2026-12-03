@@ -38,6 +38,7 @@ function loadRotationPaused(): boolean {
 }
 
 interface GlobeStageProviderProps {
+  reducedMotion: boolean
   geo: GeoData | null
   showGrid: boolean
   showBorders: boolean
@@ -49,6 +50,7 @@ interface GlobeStageProviderProps {
 }
 
 export function GlobeStageProvider({
+  reducedMotion,
   geo,
   showGrid,
   showBorders,
@@ -114,14 +116,15 @@ export function GlobeStageProvider({
     [],
   )
 
+  const canAutoRotate = autoRotate && !reducedMotion
   const rotation = useMemo<GlobeRotationState>(
     () => ({
-      canAutoRotate: autoRotate,
+      canAutoRotate,
       rotationPaused,
       setRotationPaused,
       toggleRotation,
     }),
-    [autoRotate, rotationPaused, setRotationPaused, toggleRotation],
+    [canAutoRotate, rotationPaused, setRotationPaused, toggleRotation],
   )
 
   return (
@@ -140,7 +143,7 @@ export function GlobeStageProvider({
                   looks={looks}
                   scene={scene}
                   surface={surface}
-                  autoRotate={autoRotate && !rotationPaused}
+                  autoRotate={canAutoRotate && !rotationPaused}
                   shift={shift}
                   focus={focus}
                   onPick={(point) => pickRef.current?.(point)}

@@ -58,10 +58,12 @@ function NamePrompt({
   onCancel: () => void
 }) {
   const { preferences, setPreferences } = useApp()
+  const action =
+    code === 'NEW' ? 'Create a room' : code === QUICK_CODE ? 'Quick Duel' : `Join room ${code}`
   const ready = preferences.playerName.trim() !== ''
   return (
     <SidePanel
-      title={`Join room ${code}`}
+      title={action}
       subtitle="Choose the name other players will see."
       backLabel="Home"
       onBack={onCancel}
@@ -84,7 +86,7 @@ function NamePrompt({
           />
         </label>
         <button type="submit" className="button button--primary button--large" disabled={!ready}>
-          Join room {code}
+          {action}
         </button>
       </form>
     </SidePanel>
@@ -109,15 +111,16 @@ function ConnectedRoom({
     ...(profile.cosmetics.title !== 'none' && { title: profile.cosmetics.title }),
   }
   // The room this screen belongs to, once known; reconnects rejoin it rather than making another.
-  const quick = code === QUICK_CODE
-  const joined = useRef<string | null>(code === 'NEW' || quick ? null : code)
+  const [queueing] = useState(() => code === QUICK_CODE)
+  const joined = useRef<string | null>(code === 'NEW' || queueing ? null : code)
   const connection = useRoomConnection((send) => {
     const target = joined.current
-    if (!target) return send(quick ? { t: 'queue', ...me } : { t: 'create', ...me })
+    if (!target) return send(queueing ? { t: 'queue', ...me } : { t: 'create', ...me })
     const seat = loadSeat()
     send({ t: 'join', code: target, ...me, token: seat?.code === target ? seat.token : undefined })
   })
   const { room, playerId, error, send, queue, rating } = connection
+  const quick = room ? room.kind === 'quick-duel' : queueing
   useEffect(() => {
     if (room) joined.current = room.code
   }, [room])

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DatabaseSync } from 'node:sqlite'
-import { openDatabase, runMigrations } from './db'
+import { MIGRATIONS, openDatabase, runMigrations } from './db'
+import { AuthStore } from './auth/store'
 
 describe('database', () => {
   it('applies each migration once and remembers its place', () => {
@@ -21,6 +22,25 @@ describe('database', () => {
     ).toThrow()
     expect(db.prepare("SELECT name FROM sqlite_master WHERE name = 'a'").all()).toEqual([])
     expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 0 })
+  })
+
+  it('upgrades existing sessions and leaves expiry cleanup to the pruner', () => {
+    const db = new DatabaseSync(':memory:')
+    runMigrations(db, MIGRATIONS.slice(0, -1))
+    let now = 0
+    const store = new AuthStore(db, () => now)
+    const session = store.startAnonymous()
+    runMigrations(db)
+    expect(db.prepare("PRAGMA index_info('sessions_expires')").get()).toMatchObject({
+      name: 'expires',
+    })
+    expect(store.playerForSession(session.token)).toMatchObject({ id: session.player.id })
+    now = Number(db.prepare('SELECT expires FROM sessions').get()?.expires)
+    expect(store.playerForSession(session.token)).toBeNull()
+    expect(db.prepare('SELECT count(*) AS count FROM sessions').get()).toEqual({ count: 1 })
+    store.pruneAnonymous()
+    expect(db.prepare('SELECT count(*) AS count FROM sessions').get()).toEqual({ count: 0 })
+    db.close()
   })
 
   it('uses write-ahead logging on a file', async () => {

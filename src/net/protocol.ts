@@ -58,6 +58,7 @@ export interface RoomMember extends Looks {
 
 /** What a player sees of a room: the lobby, and once playing, their view of the battle. */
 export interface RoomView {
+  kind: 'private' | 'quick-duel'
   code: string
   hostId: string
   members: RoomMember[]

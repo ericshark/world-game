@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { play } from '../audio/sound'
 import { useApp } from '../app/AppContext'
 import { MODES } from '../app/modes'
 import type { ModeKey, Route } from '../app/router'
-import { todayKey } from '../app/today'
+import { msUntilTomorrow, todayKey } from '../app/today'
 import { dailyStreak } from '../game/profile/daily'
 import { countByMastery } from '../game/profile/mastery'
 import { countDueReviews } from '../game/profile/review'
@@ -12,7 +12,7 @@ import { Icon, type IconName } from './Icon'
 
 type CategoryKey = 'play' | 'daily' | 'learn' | 'compete'
 
-function activeCategoryOf(route: Route): CategoryKey | 'passport' | 'settings' | 'home' {
+function activeCategoryOf(route: Route): CategoryKey | 'passport' | 'settings' | 'home' | null {
   switch (route.name) {
     case 'home':
       return 'home'
@@ -38,7 +38,7 @@ function activeCategoryOf(route: Route): CategoryKey | 'passport' | 'settings' |
     case 'credits':
       return 'settings'
     default:
-      return 'home'
+      return null
   }
 }
 
@@ -63,7 +63,29 @@ export function TopNav({ route }: { route: Route }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const closeTimer = useRef<number | null>(null)
   const navRef = useRef<HTMLElement>(null)
-  const [now] = useState(() => Date.now())
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    let timer: number
+    const refresh = () => {
+      window.clearTimeout(timer)
+      const time = Date.now()
+      setNow(time)
+      const dayMs = 86_400_000
+      const untilUtcMidnight = dayMs - (time % dayMs)
+      timer = window.setTimeout(refresh, Math.min(msUntilTomorrow(time), untilUtcMidnight))
+    }
+    const onVisibilityChange = () => {
+      if (!document.hidden) refresh()
+    }
+
+    refresh()
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [])
 
   const active = activeCategoryOf(route)
   const counts = countByMastery(profile, geo.playableIds)
@@ -93,8 +115,13 @@ export function TopNav({ route }: { route: Route }) {
       if (event.key === 'Escape') closeAll()
     }
     const onPointerDown = (event: PointerEvent) => {
-      if (navRef.current && !navRef.current.contains(event.target as Node)) {
+      const target = event.target
+      if (!(target instanceof Element) || !navRef.current?.contains(target)) {
         closeAll()
+      } else if (!target.closest('.topnav__group')) {
+        clearTimer()
+        setOpenMenu(null)
+        setPinnedMenu(null)
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -433,7 +460,8 @@ function NavCategory({
       onPointerEnter={(event) => onEnter(categoryKey, event.pointerType)}
       onPointerLeave={(event) => onLeave(categoryKey, event.pointerType)}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+        // A pointer click in WebKit can blur the trigger without focusing the clicked button.
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
           onBlurOutside()
         }
       }}
@@ -480,8 +508,4 @@ function NavCategory({
       )}
     </li>
   )
-}
-
-export function TopNavSpacer({ children }: { children?: ReactNode }) {
-  return <>{children}</>
 }

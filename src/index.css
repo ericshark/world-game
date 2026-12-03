@@ -650,6 +650,11 @@ textarea {
   animation: hud-panel-in var(--dur-med) var(--ease-hud);
 }
 
+.side-panel--loading {
+  height: 8rem;
+  padding: 1rem;
+}
+
 .side-panel--wide {
   width: min(440px, 100%);
 }
@@ -3612,6 +3617,12 @@ textarea {
   .topnav__stat,
   .topnav__util-label {
     display: none;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 800px) {
+  .shell__stage {
+    bottom: calc(36px + var(--safe-bottom));
   }
 }
 

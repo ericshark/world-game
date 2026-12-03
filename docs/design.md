@@ -67,17 +67,17 @@ At max zoom (continent view), micro-states and small islands are only a few pixe
 - Realistic, satellite-style Earth: **NASA Blue Marble Next Generation** dual-summer composite
   (July Northern Hemisphere + January Southern Hemisphere, cloud-free, snow-free seasonal terrain
   with permanent ice preserved), public domain.
-- **No labels, no city dots.** Optional faint lat/long grid toggle, and **country borders**
+- Game scenes can add labels and city markers. An optional latitude and longitude grid and **country borders**
   enabled by default (configurable in Settings or toggled mid-game from the HUD). Borders render as
   dual-layer cased lines (subtle dark underlay + pale core) for contrast over all terrain types,
   using `public/data/borders.json` built from the hit-testing shapes.
-- Minimalist HUD **globe rotation pause/resume** toggle in browsing views (manual orbit stays active).
-- Soft **atmosphere glow** at the limb. **Even lighting**, no night side.
+- Browsing views offer a globe rotation toggle when motion settings allow it. Manual orbit stays active.
+- Soft **atmosphere glow** at the limb. **Even lighting**, with a separate night surface in applicable modes.
 - **Limited zoom:** from whole-Earth view down to **continent view** at most.
   Because of this, the whole Earth is **a single texture on a sphere** — no tile server, no API keys,
   no usage costs.
 - Country polygons (for hit-testing, highlighting, distance) come from a public-domain boundary
-  dataset (e.g. Natural Earth); they are never drawn until the result reveal.
+  dataset (e.g. Natural Earth). Result reveals can fill those shapes on the globe.
 
 ## Screens
 
@@ -90,7 +90,7 @@ At max zoom (continent view), micro-states and small islands are only a few pixe
 
 ## Progress tracking
 
-- Per-country and per-subdivision results, SM-2 review cards, and Passport progression live in
+- Per-country and per-subdivision results, Leitner review cards, and Passport progression live in
   **browser storage**, with optional account sign-in (email magic link, Google, or GitHub) syncing
   your cloud profile, duel rating, and daily results to SQLite.
 - **"Practice my weak countries / cities"** biases target selection toward weak items: a country you
@@ -225,7 +225,7 @@ show in the HUD, and personal bests are kept per setup.
 ## Online rooms
 
 - `server/` is a Node WebSocket server that runs the battle rules authoritatively. Rooms have
-  four-letter codes, a lobby and host settings (format, round content, bots), with up to 8
+  five-letter codes, a lobby and host settings (format, round content, bots), with up to 8
   players.
 - Clients send only what the player did. The server timestamps it, scores it, keeps the clock,
   and sends each player a view where unrevealed answers are hidden.
@@ -233,19 +233,10 @@ show in the HUD, and personal bests are kept per setup.
   host role passes on if the host leaves. Messages are validated, limited to 4 KB, and
   rate-limited.
 
-### Still needed for public online play
-
-- Hosting: static files on a CDN, plus a WebSocket service with TLS.
-- Accounts (passkeys or OAuth), so progress follows players between devices.
-- A database for profiles and match history (SQLite or Postgres).
-- Public matchmaking with a queue, and ranked play with Glicko-2 ratings.
-- Global Daily World leaderboards and percentiles, and real answer frequencies to replace
-  estimated rarity.
-- Moderation of display names, and abuse reporting.
-- Several server instances with room routing (for example, sticky sessions), and room state
-  that survives a restart.
-- Stronger anti-cheat: check submission timing against the server clock and flag implausible
-  answers. Views already leave out later rounds and the answers to open rounds.
+- Quick Duel pairs players by Glicko-2 rating and offers an unrated bot if the wait is long.
+  Final rating notes follow the room seat across reconnects. Private rooms can replay from the lobby.
+- Heroku serves the app, API and WebSockets. SQLite stores accounts, ranked daily results and duel
+  ratings. Rooms live in memory and end when the server restarts.
 
 ## Learn
 
@@ -354,17 +345,17 @@ Natural Earth 1:10m admin-1 states, provinces and territories are compiled by
 
 ## Platform
 
-- Home screen grouped into **Learn**, **Daily**, **Play** (`Pinpoint` featured plus a compact
-  grid for `GeoRush`, `Rare Earth`, `Mystery Country` and `World Journey`), and **Compete** (`World
-Battle`, `Play online`, and `Leaderboards`), with `Passport` and `Settings` in the header and a
-  sticky four-tab jump bar. Setup sheets remember the last choices.
+- The hash-routed app keeps one globe mounted behind the menus and games. The top navigation
+  groups Learn, Daily, Play and Compete and links to Passport and Settings. Browsing views use a
+  left-side panel alongside the globe. Active games use a compact HUD, floating prompt and action
+  bar. Setups remember the last choices.
 - Shared HUD, result card (grade, points, fact card with capital, population, neighbours) and
   results screen with personal bests.
-- Settings: sound (synthesised with Web Audio), motion (system, reduced or full), km or miles,
+- Settings: sound (synthesised with Web Audio), motion (System by default, with Reduced and Full overrides), km or miles,
   tap or crosshair pin placement, optional country borders, latitude and longitude grid, cloud
   account sync/deletion, backup export/import, and reset progress.
 - Keyboard play: arrow keys turn the globe, +/− zoom, Space drops a pin at the screen centre,
-  Enter confirms.
+  Enter confirms. In browsing views, the keyboard scrolls and navigates panels.
 - Phones get a bottom-sheet portrait layout, a side-panel landscape layout, a wider field of view
   in portrait, and 4096-wide WebP textures. The answer panel stays above the on-screen keyboard.
 - **Globe scenes** hold paints, vector subdivision highlights, pins, arcs, labelled markers
@@ -372,9 +363,9 @@ Battle`, `Play online`, and `Leaderboards`), with `Passport` and `Settings` in t
   carry their chosen looks.
 - **Tour:** new players are offered a one-minute guided game, which teaches spinning, zooming,
   placing and confirming with tips that suit touch, mouse or crosshair. It can be replayed from
-  Settings.
+  Settings. Mode guides open on demand and Settings can queue them for the next visit to each mode.
 - **Offline install & updates:** after data and the 3D scene finish loading, the app registers
-  `/sw.js` (precache of shell, JS/CSS bundles, core data JSONs, and 4K WebP textures) and surfaces
+  `/sw.js` (precache of shell, JS/CSS bundles, fonts, core data JSONs, and 4K WebP textures) and surfaces
   waiting service-worker updates in a persistent `popover="manual"` toast with Reload and Dismiss
   controls.
 - **First-party anonymous counts:** cookie-less requests (`credentials: 'omit'`) record daily

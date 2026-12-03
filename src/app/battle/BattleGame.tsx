@@ -71,7 +71,7 @@ interface Draft {
 export function BattleGame({ host, recorded, rating, onPlayAgain, onHome }: BattleGameProps) {
   const { geo } = useApp()
   const stage = useGameStage()
-  const intro = useIntro('battle')
+  const intro = useIntro('battle', true, false)
   const { view, me } = host
   const rounds = view?.rounds
   const [draftState, setDraft] = useState<Draft>({

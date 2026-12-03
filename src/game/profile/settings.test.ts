@@ -40,7 +40,7 @@ describe('preferences', () => {
     expect(loadPreferences(storage)).toEqual({
       ...DEFAULT_PREFERENCES,
       sound: false,
-      motion: 'full',
+      motion: 'system',
       units: 'mi',
       showBorders: true,
     })

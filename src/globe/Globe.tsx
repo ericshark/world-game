@@ -156,7 +156,8 @@ function KeyboardOrbit() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      // Arrow keys still turn the globe while an on-screen button has focus.
+      // Browsing panels use the keyboard for scrolling and navigation.
+      if (document.querySelector('.screen--shell')) return
       if (keyBelongsElsewhere(event, { buttonsToo: false })) return
       const radius = camera.position.length()
       const zoom = (radius - 1) / (MAX_CAMERA_DISTANCE - 1)

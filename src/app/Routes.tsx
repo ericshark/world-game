@@ -167,8 +167,6 @@ function routeUsage(route: Route): { key: string; event: UsageEvent } | null {
   switch (route.name) {
     case 'play':
       return { key: `play:${route.mode}`, event: `mode:${route.mode}` }
-    case 'daily-play':
-      return { key: `daily:${route.puzzle}`, event: 'mode:daily' }
     case 'learn-play':
       return { key: `learn:${route.target}`, event: 'mode:learn' }
     case 'atlas':
@@ -218,7 +216,11 @@ export function Routes({ route }: { route: Route }) {
     return (
       <AppShell route={route}>
         <Suspense
-          fallback={<div className="panel side-panel side-panel--loading" aria-busy="true" />}
+          fallback={
+            <div className="panel side-panel side-panel--loading" role="status">
+              Loading…
+            </div>
+          }
         >
           <CurrentRoute route={route} />
         </Suspense>
@@ -275,7 +277,6 @@ function CurrentRoute({ route }: { route: Route }) {
       return (
         <DailyGate
           key={route.puzzle}
-          route={route}
           puzzle={route.puzzle}
           onPlay={(puzzle) => navigate({ name: 'daily-play', puzzle })}
           onDone={() => navigate({ name: 'daily' }, { replace: true })}
@@ -388,7 +389,6 @@ function ChallengeRoute({
  * when the puzzle opens, so finishing it does not swap the results screen away.
  */
 function DailyGate(props: {
-  route: Route
   puzzle: DailyPuzzle
   onPlay: (puzzle: DailyPuzzle) => void
   onDone: () => void
