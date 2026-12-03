@@ -70,7 +70,6 @@ export class AuthStore {
 
   playerForSession(token: string): PlayerRow | null {
     const now = this.now()
-    this.db.prepare('DELETE FROM sessions WHERE expires <= ?').run(now)
     return toPlayer(
       this.db
         .prepare(

@@ -61,18 +61,18 @@ export function Sheet({ title, eyebrow, onClose, children, footer, wide }: Sheet
       >
         <header className="sheet__header">
           <div>
-            {eyebrow && <p className="eyebrow">{eyebrow}</p>}
             <h2 className="sheet__title" id={titleId}>
               {title}
             </h2>
+            {eyebrow && <p className="sheet__subtitle">{eyebrow}</p>}
           </div>
           {onClose && (
             <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
-              <Icon name="close" />
+              <Icon name="close" size={16} />
             </button>
           )}
         </header>
-        <div className="sheet__body">{children}</div>
+        <div className="sheet__body hud-scroll">{children}</div>
         {footer && <footer className="sheet__footer">{footer}</footer>}
       </div>
     </div>

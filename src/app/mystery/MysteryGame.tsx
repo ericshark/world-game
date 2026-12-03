@@ -57,7 +57,7 @@ export function MysteryGame({ config, seed, daily, onChangeSetup, onHome }: Myst
   const app = useApp()
   const { geo, preferences } = app
   const stage = useGameStage()
-  const intro = useIntro('mystery')
+  const intro = useIntro(daily ? 'daily' : 'mystery')
   const { recorded, record, clear: clearRecorded } = useRecordedGame({ daily, finishSound: false })
   const [showSummary, setShowSummary] = useState(false)
   const [message, setMessage] = useState<string | null>(null)

@@ -69,6 +69,7 @@ export default function App() {
     <ReducedMotionContext.Provider value={reducedMotion}>
       <div className="app" data-reduced-motion={reducedMotion || undefined}>
         <GlobeStageProvider
+          reducedMotion={reducedMotion}
           geo={geo}
           showGrid={stored.preferences.showGrid}
           showBorders={stored.preferences.showBorders}

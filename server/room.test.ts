@@ -50,6 +50,13 @@ describe('room', () => {
     return { room, ana, ben, errors }
   }
 
+  it('lets a finished private game return to the lobby', () => {
+    const { room, ana, ben } = startedRoom('pinpoint')
+    room.phase = 'finished'
+    room.handle(ben.send, { t: 'lobby' })
+    expect(ana.view()).toMatchObject({ kind: 'private', phase: 'lobby', battle: null })
+  })
+
   it('treats an answer naming no real country as no answer, without crashing', () => {
     const { room, ana, ben, errors } = startedRoom('mixed')
     // Mixed games rotate find, capital, name it, then Rare Earth.

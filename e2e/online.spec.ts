@@ -106,7 +106,7 @@ test('three players play survival, with lives on the scoreboard', async ({ brows
   const cy = await joinRoom(browser, code, 'Cy')
   await ana.getByRole('radio', { name: 'Survival' }).click()
   for (const page of [ben, cy]) await page.getByRole('button', { name: 'I’m ready' }).click()
-  await ana.getByRole('button', { name: /^Start · 3 players/ }).click()
+  await ana.getByRole('button', { name: /^Start Game · 3 players/ }).click()
   for (const page of [ana, ben, cy]) await dismissIntro(page)
 
   await pinTarget(ana)

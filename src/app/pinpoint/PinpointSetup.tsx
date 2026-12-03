@@ -80,6 +80,7 @@ export function PinpointSetup({ onClose, onPlay }: PinpointSetupProps) {
   return (
     <SetupSheet
       mode="Pinpoint"
+      modeKey="pinpoint"
       note={note}
       best={profile.bests[pinpointBestKey(activeConfig)]?.score}
       canPlay={canPlay}

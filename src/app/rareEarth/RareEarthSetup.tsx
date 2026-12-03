@@ -12,6 +12,7 @@ export function RareEarthSetup({ onClose, onPlay }: { onClose: () => void; onPla
   return (
     <SetupSheet
       mode="Rare Earth"
+      modeKey="rare-earth"
       note="5 categories · name a country, then find it"
       best={profile.bests[rareEarthBestKey(config)]?.score}
       onClose={onClose}

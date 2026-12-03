@@ -34,10 +34,36 @@ test('a ranked daily is played once, even when the browser forgets its progress'
   await expect(page.getByRole('dialog', { name: 'You’ve played this one' })).toBeVisible()
 })
 
+test('a ranked retry clears its alert and a finished daily does not count as a new launch', async ({
+  page,
+}) => {
+  let launches = 0
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/usage') && request.postDataJSON()?.event === 'mode:daily') {
+      launches++
+    }
+  })
+  await page.route('**/api/daily/mystery/send', (route) => route.abort(), { times: 1 })
+  await openGame(page, '/#/daily/mystery')
+  await answer(page, 'Japan')
+  await expect(page.locator('.daily-problem')).toContainText('Your move was not saved')
+  await answer(page, 'France')
+  await expect(page.locator('.daily-problem')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Give up' }).click()
+  await page.getByRole('button', { name: 'See results' }).click()
+  await expect(page.locator('.daily-share__text')).toBeVisible()
+  expect(launches).toBe(1)
+
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await expect(page.getByRole('dialog', { name: 'You’ve played this one' })).toBeVisible()
+  expect(launches).toBe(1)
+})
+
 test('without a server the daily is offline practice, and says so', async ({ page }) => {
   await page.route('**/api/**', (route) => route.abort())
   await openGame(page, '/#/daily')
-  await expect(page.getByText('dailies are offline practice and are not ranked')).toBeVisible()
+  await expect(page.getByText('dailies run as offline practice and are not ranked')).toBeVisible()
   await playMystery(page)
   await expect(page.locator('.daily-share__text')).toContainText('Mystery country')
 })

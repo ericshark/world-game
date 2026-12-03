@@ -2,9 +2,10 @@ import { useState, type ChangeEvent } from 'react'
 import { useApp } from '../app/AppContext'
 import { createBackup, readBackup } from '../game/profile/backup'
 import { MAX_PROFILE_BYTES } from '../game/profile/sanitize'
-import { play } from '../audio/sound'
+import { configureSound, play } from '../audio/sound'
+import { GUIDE_MODES } from '../game/profile/settings'
 import { Choice, Switch } from '../ui/controls'
-import { Sheet } from '../ui/Sheet'
+import { SidePanel } from '../ui/SidePanel'
 import { AccountSection } from './account/AccountSection'
 import { SignInSheet } from './account/SignInSheet'
 
@@ -13,6 +14,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
     useApp()
   const [restoreMessage, setRestoreMessage] = useState<string | null>(null)
   const [signingIn, setSigningIn] = useState(false)
+  const [guidesQueued, setGuidesQueued] = useState(false)
 
   const exportBackup = () => {
     const url = URL.createObjectURL(
@@ -59,12 +61,18 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
   if (signingIn) return <SignInSheet onClose={() => setSigningIn(false)} />
 
   return (
-    <Sheet eyebrow="World Game" title="Settings" onClose={onClose}>
+    <SidePanel
+      title="Settings"
+      subtitle="Audio, motion, map overlays, and account preferences."
+      backLabel="Home"
+      onBack={onClose}
+    >
       <div className="switches">
         <Switch
           label="Sound effects"
           checked={preferences.sound}
           onChange={(sound) => {
+            configureSound({ enabled: sound, volume: preferences.volume })
             setPreferences({ sound })
             if (sound) play('hit')
           }}
@@ -157,7 +165,10 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           className="button button--ghost"
-          onClick={() => setPreferences({ seenIntros: [] })}
+          onClick={() => {
+            setPreferences({ pendingGuides: [...GUIDE_MODES] })
+            setGuidesQueued(true)
+          }}
         >
           Show “How to play” again
         </button>
@@ -172,6 +183,11 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
           Reset all progress
         </button>
       </div>
+      {guidesQueued && (
+        <p role="status" className="field__hint">
+          A guide will open the next time you play each mode.
+        </p>
+      )}
       <p className="settings__credit">
         Imagery: NASA Blue Marble and Black Marble. Borders: Natural Earth. Both public domain.{' '}
         <button
@@ -189,6 +205,6 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
           Credits
         </button>
       </p>
-    </Sheet>
+    </SidePanel>
   )
 }

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { BufferGeometry, Float32BufferAttribute, Vector3 } from 'three'
+import { Vector3 } from 'three'
 import { lonLatToVector3 } from './coords3d'
 
 const GRID_STEP_DEG = 30
@@ -7,7 +7,7 @@ const SAMPLE_STEP_DEG = 2
 const GRID_RADIUS = 1.001
 
 export function LatLonGrid() {
-  const geometry = useMemo(() => {
+  const positions = useMemo(() => {
     const positions: number[] = []
     const a = new Vector3()
     const b = new Vector3()
@@ -28,11 +28,14 @@ export function LatLonGrid() {
       }
     }
 
-    return new BufferGeometry().setAttribute('position', new Float32BufferAttribute(positions, 3))
+    return new Float32Array(positions)
   }, [])
 
   return (
-    <lineSegments geometry={geometry}>
+    <lineSegments>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+      </bufferGeometry>
       <lineBasicMaterial color="#ffffff" transparent opacity={0.18} depthWrite={false} />
     </lineSegments>
   )

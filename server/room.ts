@@ -17,6 +17,7 @@ import {
   type ClientMessage,
   type Looks,
   type RoomSettings,
+  type RatingNote,
   type RoomView,
   type ServerMessage,
 } from '../src/net/protocol'
@@ -40,6 +41,7 @@ interface Member extends Looks {
   /** When the connection dropped, for holding the seat a while. */
   leftAt: number | null
   ready: boolean
+  rating?: RatingNote
   team?: Team
 }
 
@@ -54,7 +56,7 @@ const BOT_NAMES = ['Magellan', 'Ibn Battuta', 'Amelia', 'Zheng He', 'Nellie', 'H
 const BOT_COLORS = ['#5ad1ff', '#6be38a', '#b98aff', '#ff9a4a', '#ff7ad9', '#4fd1c5', '#a3e635']
 
 /**
- * One private game: a lobby, then a battle run with the shared rules. The room is the only
+ * A private battle or a Quick Duel run with the shared rules. The room is the only
  * place answers are scored, and each player is sent only what they may see.
  */
 export class Room {
@@ -65,6 +67,7 @@ export class Room {
   lastActivity: number
   /** Called once when the first game ends; used by matchmaking to rate it. */
   onFinish: ((report: MatchReport) => void) | null = null
+  private readonly kind: RoomView['kind']
   private readonly members: Member[] = []
   private battle: BattleState | null = null
   private timer: ReturnType<typeof setTimeout> | null = null
@@ -80,7 +83,9 @@ export class Room {
     now: () => number = Date.now,
     onError: (error: unknown) => void = (error) =>
       log('error', 'room.error', { room: code, ...describeError(error) }),
+    kind: RoomView['kind'] = 'private',
   ) {
+    this.kind = kind
     this.code = code
     this.geo = geo
     this.now = now
@@ -103,7 +108,9 @@ export class Room {
         returning.send({ t: 'error', message: 'You joined this room from another tab.' })
       }
       Object.assign(returning, { send, name, leftAt: null }, looks)
+      const { rating } = returning
       this.welcome(returning)
+      if (rating) send({ t: 'rating', note: rating })
       return null
     }
     if (this.phase !== 'lobby') return 'This game has already started.'
@@ -204,7 +211,7 @@ export class Room {
         return
       case 'lobby':
         // Anyone can call everyone back for another game.
-        if (this.phase !== 'finished') return
+        if (this.phase !== 'finished' || this.kind === 'quick-duel') return
         this.battle = null
         this.phase = 'lobby'
         for (const m of this.members) m.ready = false
@@ -381,8 +388,16 @@ export class Room {
       member.send?.({ t: 'room', room: this.viewFor(member.id), serverTime: this.now() })
   }
 
+  setRating(playerId: string, note: RatingNote) {
+    const member = this.members.find((candidate) => candidate.id === playerId)
+    if (!member) return
+    member.rating = note
+    member.send?.({ t: 'rating', note })
+  }
+
   viewFor(playerId: string): RoomView {
     return {
+      kind: this.kind,
       code: this.code,
       hostId: this.hostId ?? '',
       members: this.members.map((m) => ({

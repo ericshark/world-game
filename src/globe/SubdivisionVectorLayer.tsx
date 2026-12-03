@@ -22,6 +22,7 @@ import {
 } from '../geo/subdivisions'
 import { lonLatToVector3 } from './coords3d'
 import type { CountryPaint, PulseSpec } from './scene'
+import { isAutomated } from './textures'
 
 /** Above the country paint overlay (1.002) and pulse layer (1.0025). */
 const SUB_BORDER_RADIUS = 1.0028
@@ -83,22 +84,42 @@ export function SubdivisionVectorLayer({
     () => (activePack && showBorders ? segmentPoints(activePack.borders, SUB_BORDER_RADIUS) : null),
     [activePack, showBorders],
   )
+  const borderGeometry = useMemo(
+    () => (borderPoints && borderPoints.length > 0 ? pointsToGeometry(borderPoints) : null),
+    [borderPoints],
+  )
+  useEffect(() => () => borderGeometry?.dispose(), [borderGeometry])
+  const showHalo = !isAutomated()
 
   if (!activePack) return null
 
   return (
     <group>
-      {borderPoints && borderPoints.length > 0 && (
-        <Line
-          segments
-          points={borderPoints}
-          color={night ? '#9fb0ff' : '#ffffff'}
-          lineWidth={1.1}
-          transparent
-          opacity={night ? 0.45 : 0.55}
-          depthWrite={false}
-          raycast={() => null}
-        />
+      {borderPoints && borderPoints.length > 0 && borderGeometry && (
+        <>
+          {showHalo && (
+            <group scale={(SUB_BORDER_RADIUS - 0.00015) / SUB_BORDER_RADIUS}>
+              <Line
+                segments
+                points={borderPoints}
+                color="#050914"
+                lineWidth={2.1}
+                transparent
+                opacity={night ? 0.36 : 0.46}
+                depthWrite={false}
+                raycast={() => null}
+              />
+            </group>
+          )}
+          <lineSegments geometry={borderGeometry} raycast={() => null}>
+            <lineBasicMaterial
+              color={night ? '#93b8ff' : '#dce8f6'}
+              transparent
+              opacity={night ? 0.54 : 0.72}
+              depthWrite={false}
+            />
+          </lineSegments>
+        </>
       )}
       {paints.map((paint, index) => (
         <FeatureVectorShape
@@ -268,6 +289,17 @@ function buildStrokePoints(
     rings.push(...(circle.coordinates as LonLat[][]))
   }
   return segmentPoints(rings, radius)
+}
+
+function pointsToGeometry(points: Vector3[]): BufferGeometry {
+  const positions = new Float32Array(points.length * 3)
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i]
+    positions[i * 3] = p.x
+    positions[i * 3 + 1] = p.y
+    positions[i * 3 + 2] = p.z
+  }
+  return new BufferGeometry().setAttribute('position', new Float32BufferAttribute(positions, 3))
 }
 
 function segmentPoints(lines: BorderLinesData, radius: number): Vector3[] {

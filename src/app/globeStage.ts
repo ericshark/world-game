@@ -24,12 +24,27 @@ export interface GlobeStage {
   pickRef: { current: ((point: LonLat) => void) | null }
 }
 
+/** Live rotation state separated from GlobeStage so stage callbacks keep a stable identity. */
+export interface GlobeRotationState {
+  canAutoRotate: boolean
+  rotationPaused: boolean
+  setRotationPaused(paused: boolean): void
+  toggleRotation(): void
+}
+
 export const GlobeStageContext = createContext<GlobeStage | null>(null)
+export const GlobeRotationContext = createContext<GlobeRotationState | null>(null)
 
 export function useGlobeStage(): GlobeStage {
   const stage = useContext(GlobeStageContext)
   if (!stage) throw new Error('useGlobeStage needs a GlobeStageProvider')
   return stage
+}
+
+export function useGlobeRotation(): GlobeRotationState {
+  const rotation = useContext(GlobeRotationContext)
+  if (!rotation) throw new Error('useGlobeRotation needs a GlobeStageProvider')
+  return rotation
 }
 
 /** Draws the scene while the calling component is mounted. */

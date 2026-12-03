@@ -62,17 +62,21 @@ export function ResultsScreen({
 
   return (
     <div className="screen screen--center">
-      <section className="panel results" aria-labelledby="results-title">
-        <p className="eyebrow">{subtitle ?? 'Game over'}</p>
-        <h2 className="results__title" id="results-title">
-          {title}
-        </h2>
-        <p className="results__score" data-testid="summary-total">
-          {formatNumber(shown)}
-          {maxScore !== null && <span> / {formatNumber(maxScore)}</span>}
-        </p>
+      <section className="panel results hud-scroll" aria-labelledby="results-title">
+        <header className="results__header">
+          <div className="results__titles">
+            <h2 className="results__title" id="results-title">
+              {title}
+            </h2>
+            {subtitle && <p className="results__subtitle">{subtitle}</p>}
+          </div>
+          <p className="results__score" data-testid="summary-total">
+            {formatNumber(shown)}
+            {maxScore !== null && <span> / {formatNumber(maxScore)}</span>}
+          </p>
+        </header>
         <p className={`results__best${isPersonalBest && previousBest !== null ? ' is-new' : ''}`}>
-          {isPersonalBest && previousBest !== null && <Icon name="trophy" size={16} />}
+          {isPersonalBest && previousBest !== null && <Icon name="trophy" size={15} />}
           {bestNote}
         </p>
 
