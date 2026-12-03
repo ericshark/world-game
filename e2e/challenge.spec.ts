@@ -22,8 +22,9 @@ test('a challenge link replays the same game against your score', async ({
 
   await page.goto(link)
   await openGame(page, link.replace(/^https?:\/\/[^/]+/, ''))
-  await expect(page.getByRole('dialog')).toContainText('Beat 100 in GeoRush')
-  await page.getByRole('button', { name: 'Accept the challenge' }).click()
+  await expect(page.locator('.side-panel')).toContainText('Beat 100')
+  await expect(page.locator('.side-panel')).toContainText('GeoRush')
+  await page.getByRole('button', { name: 'Accept challenge' }).click()
   await page.waitForFunction(() => window.__worldGame !== undefined)
   expect((await snapshot(page)).targetId).toBe(firstTarget)
 

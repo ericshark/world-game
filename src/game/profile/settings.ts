@@ -24,21 +24,35 @@ export interface Preferences {
   showGrid: boolean
   /** Draw country borders on the globe, in every mode. */
   showBorders: boolean
-  /** Modes whose "how to play" card the player has already seen. */
+  /** Dismissed onboarding items, including the tour prompt. */
   seenIntros: string[]
+  pendingGuides: GuideMode[]
   /** Shown to other players in battles. */
   playerName: string
 }
 
+export const GUIDE_MODES = [
+  'pinpoint',
+  'rare-earth',
+  'mystery',
+  'rush',
+  'journey',
+  'battle',
+  'daily',
+  'learn',
+] as const
+export type GuideMode = (typeof GUIDE_MODES)[number]
+
 export const DEFAULT_PREFERENCES: Preferences = {
-  sound: true,
+  sound: false,
   volume: 0.6,
   motion: 'system',
-  units: 'km',
+  units: 'mi',
   placement: 'tap',
   showGrid: false,
-  showBorders: false,
+  showBorders: true,
   seenIntros: [],
+  pendingGuides: [],
   playerName: '',
 }
 
@@ -105,9 +119,12 @@ export function loadPreferences(storage?: JsonStorage): Preferences {
     motion: oneOf(saved.motion, ['system', 'reduced', 'full'], d.motion),
     units: oneOf(saved.units, ['km', 'mi'], d.units),
     placement: oneOf(saved.placement, ['tap', 'crosshair'], d.placement),
-    showGrid: saved.showGrid === true,
-    showBorders: saved.showBorders === true,
+    showGrid: typeof saved.showGrid === 'boolean' ? saved.showGrid : d.showGrid,
+    showBorders: typeof saved.showBorders === 'boolean' ? saved.showBorders : d.showBorders,
     playerName: typeof saved.playerName === 'string' ? saved.playerName.slice(0, 20) : '',
+    pendingGuides: Array.isArray(saved.pendingGuides)
+      ? GUIDE_MODES.filter((mode) => saved.pendingGuides?.includes(mode))
+      : d.pendingGuides,
     seenIntros: Array.isArray(saved.seenIntros)
       ? saved.seenIntros.filter((id) => typeof id === 'string')
       : d.seenIntros,

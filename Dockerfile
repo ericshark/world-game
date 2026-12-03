@@ -6,7 +6,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-# Shown on the privacy page; Vite reads it at build time (fly.toml passes it as a build arg).
+# Shown on the privacy page; Vite reads it at build time (heroku.yml passes it as a build arg).
 ARG VITE_PRIVACY_CONTACT
 RUN npm run build
 # Leave only what the server needs at run time.

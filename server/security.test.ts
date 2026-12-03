@@ -54,14 +54,23 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 describe('security headers', () => {
   it('put a content security policy and friends on every response', async () => {
-    await boot({ publicOrigin: 'http://localhost:8788' })
+    await boot({
+      publicOrigin: 'http://localhost:8788',
+      allowedOrigins: [
+        'https://play.example.com',
+        'https://play.example.com',
+        'https://invalid.example/path',
+      ],
+    })
     const response = await fetch(`${base()}/health`)
     const policy = response.headers.get('content-security-policy')!
     expect(policy).toContain("default-src 'self'")
     expect(policy).toContain("script-src 'self'")
     expect(policy).toContain("frame-ancestors 'none'")
     expect(policy).toContain("object-src 'none'")
-    expect(policy).toContain("connect-src 'self' ws://localhost:8788")
+    expect(policy.split('; ').find((part) => part.startsWith('connect-src'))).toBe(
+      "connect-src 'self' ws://localhost:8788 https://play.example.com wss://play.example.com",
+    )
     expect(response.headers.get('x-content-type-options')).toBe('nosniff')
     expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin')
     expect(response.headers.get('permissions-policy')).toContain('camera=()')
@@ -175,6 +184,15 @@ describe('client addresses', () => {
     expect(clientIp(spoofed, '172.16.0.2', fly)).toBe('203.0.113.9')
     expect(clientIp({ 'x-forwarded-for': '1.2.3.4' }, '172.16.0.2', fly)).toBe('172.16.0.2')
     expect(clientIp(spoofed, '172.16.0.2', { ...fly, trustProxy: false })).toBe('172.16.0.2')
+  })
+
+  it('read the last X-Forwarded-For entry when that header is named (Heroku)', () => {
+    const heroku = { trustProxy: true, clientIpHeader: 'x-forwarded-for' }
+    // The router appends the real address after whatever the player sent.
+    const spoofed = { 'x-forwarded-for': '1.2.3.4, 203.0.113.9', 'cf-connecting-ip': '1.2.3.4' }
+    expect(clientIp(spoofed, '10.1.2.3', heroku)).toBe('203.0.113.9')
+    expect(clientIp({ 'x-forwarded-for': '203.0.113.9' }, '10.1.2.3', heroku)).toBe('203.0.113.9')
+    expect(clientIp({}, '10.1.2.3', heroku)).toBe('10.1.2.3')
   })
 })
 

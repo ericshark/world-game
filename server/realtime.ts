@@ -2,7 +2,12 @@ import { randomInt } from 'node:crypto'
 import type { IncomingMessage, Server } from 'node:http'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { GeoData } from '../src/geo/facts'
-import { parseClientMessage, ROOM_CODE_LENGTH, type ServerMessage } from '../src/net/protocol'
+import {
+  parseClientMessage,
+  ROOM_CODE_LENGTH,
+  type RoomView,
+  type ServerMessage,
+} from '../src/net/protocol'
 import { AuthStore, type PlayerRow } from './auth/store'
 import type { Database } from './db'
 import { Matchmaker } from './matchmaking'
@@ -58,8 +63,8 @@ export function attachRealtime(
 ): Realtime {
   const rooms = new Map<string, Room>()
   const store = new AuthStore(db, now)
-  const makeRoom = () => {
-    const room = createRoom(rooms, geo, now)
+  const makeRoom = (kind: RoomView['kind'] = 'private') => {
+    const room = createRoom(rooms, geo, now, kind)
     usage.record('room:created')
     return room
   }
@@ -67,7 +72,7 @@ export function attachRealtime(
     db,
     geo,
     now,
-    createRoom: () => (rooms.size >= MAX_OPEN_ROOMS ? null : makeRoom()),
+    createDuelRoom: () => (rooms.size >= MAX_OPEN_ROOMS ? null : makeRoom('quick-duel')),
     onPair: () => usage.record('duel:matched'),
   })
   const matchTimer = setInterval(() => matchmaker.tick(), MATCH_TICK_MS)
@@ -107,7 +112,7 @@ export function attachRealtime(
     socket.on('pong', () => alive.add(socket))
     let room: Room | null = null
     let tokens = BURST
-    let refilledAt = Date.now()
+    let refilledAt = now()
     let warnedAt = 0
     let dropped = 0
     let droppedSince = refilledAt
@@ -116,7 +121,7 @@ export function attachRealtime(
     }
 
     socket.on('message', (data) => {
-      const arrived = Date.now()
+      const arrived = now()
       tokens = Math.min(BURST, tokens + ((arrived - refilledAt) / 1000) * MESSAGES_PER_SECOND)
       refilledAt = arrived
       if (tokens < 1) {
@@ -135,7 +140,7 @@ export function attachRealtime(
       if (!message) return send({ t: 'error', message: 'Unrecognised message.' })
 
       if (message.t === 'ping') {
-        return send({ t: 'pong', sentAt: message.sentAt, serverTime: Date.now() })
+        return send({ t: 'pong', sentAt: message.sentAt, serverTime: now() })
       }
       if (message.t === 'queue') {
         if (!player) return send({ t: 'error', message: 'Start a session first.' })
@@ -207,7 +212,7 @@ export function attachRealtime(
   const sweeper = setInterval(() => {
     for (const [code, room] of rooms) {
       room.guarded(() => room.prune())
-      if (room.connectedCount === 0 && Date.now() - room.lastActivity > IDLE_ROOM_MS) {
+      if (room.connectedCount === 0 && now() - room.lastActivity > IDLE_ROOM_MS) {
         room.dispose()
         rooms.delete(code)
       }
@@ -244,7 +249,12 @@ function playerOf(request: IncomingMessage, store: AuthStore): PlayerRow | null 
   }
 }
 
-function createRoom(rooms: Map<string, Room>, geo: GeoData, now: () => number): Room {
+function createRoom(
+  rooms: Map<string, Room>,
+  geo: GeoData,
+  now: () => number,
+  kind: RoomView['kind'],
+): Room {
   let code: string
   do {
     code = Array.from(
@@ -252,7 +262,7 @@ function createRoom(rooms: Map<string, Room>, geo: GeoData, now: () => number): 
       () => CODE_LETTERS[randomInt(CODE_LETTERS.length)],
     ).join('')
   } while (rooms.has(code) || RESERVED_CODES.has(code))
-  const room = new Room(code, geo, now)
+  const room = new Room(code, geo, now, undefined, kind)
   rooms.set(code, room)
   return room
 }

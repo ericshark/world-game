@@ -1,13 +1,19 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { play } from '../audio/sound'
+import { modeInfo } from '../app/modes'
+import type { ModeKey } from '../app/router'
 import { REGIONS } from '../geo/countries'
 import type { ScoringRegion } from '../geo/scoring'
 import { formatNumber } from '../screens/format'
 import { Choice } from './controls'
-import { Sheet } from './Sheet'
+import { Icon } from './Icon'
+import { SidePanel } from './SidePanel'
 
 interface SetupSheetProps {
   mode: string
-  /** Shown above the Play button, e.g. pool size. */
+  /** Optional mode key to show description, difficulty metadata, and collapsible rules. */
+  modeKey?: ModeKey
+  /** Shown above Start Game, e.g. pool size. */
   note?: string
   best?: number
   canPlay?: boolean
@@ -16,9 +22,13 @@ interface SetupSheetProps {
   children: ReactNode
 }
 
-/** The sheet every mode's setup lives in: options above, Play below. */
+/**
+ * Contextual left-panel configuration view for every game mode:
+ * mode summary & collapsible rules above, options in the middle, sticky Start Game CTA below.
+ */
 export function SetupSheet({
   mode,
+  modeKey,
   note,
   best,
   canPlay = true,
@@ -26,30 +36,67 @@ export function SetupSheet({
   onPlay,
   children,
 }: SetupSheetProps) {
-  const footerNote = [note, best !== undefined && `Best ${formatNumber(best)}`]
+  const [rulesOpen, setRulesOpen] = useState(false)
+  const info = modeKey ? modeInfo(modeKey) : null
+  const footerNote = [note, best !== undefined && `Personal best ${formatNumber(best)}`]
     .filter(Boolean)
     .join(' · ')
+
   return (
-    <Sheet
-      eyebrow={mode}
-      title="Set up your game"
-      onClose={onClose}
+    <SidePanel
+      title={mode}
+      subtitle={info?.description}
+      badge={info ? `${info.difficultyLabel} · ${info.duration}` : undefined}
+      backLabel="All games"
+      onBack={onClose}
+      testId="mode-setup"
       footer={
         <>
-          {footerNote && <p className="sheet__note">{footerNote}</p>}
+          {footerNote && <p className="setup-panel__note">{footerNote}</p>}
           <button
             type="button"
             className="button button--primary button--large"
             disabled={!canPlay}
-            onClick={onPlay}
+            onClick={() => {
+              play('uiSelect')
+              onPlay()
+            }}
           >
-            Play
+            Start Game
           </button>
         </>
       }
     >
       {children}
-    </Sheet>
+
+      {info && info.howTo.length > 0 && (
+        <div className="setup-rules">
+          <button
+            type="button"
+            className="setup-rules__toggle"
+            aria-expanded={rulesOpen}
+            onClick={() => {
+              play('uiClick')
+              setRulesOpen((open) => !open)
+            }}
+          >
+            <Icon name="help" size={14} />
+            <span>How to play</span>
+            <Icon name={rulesOpen ? 'chevronDown' : 'chevronRight'} size={14} />
+          </button>
+          {rulesOpen && (
+            <ol className="setup-rules__list">
+              {info.howTo.map((step) => (
+                <li key={step.title}>
+                  <strong>{step.title}</strong>
+                  <span>{step.text}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      )}
+    </SidePanel>
   )
 }
 

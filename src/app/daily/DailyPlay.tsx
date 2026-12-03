@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { DailyPuzzle } from '../../game/core/types'
 import { daily, dailySeed, dailyTwist } from '../../game/modes/daily'
 import { dailyNumber, dailyStreak } from '../../game/profile/daily'
@@ -7,6 +7,7 @@ import type { RecordedSession } from '../../game/profile/record'
 import { dailyShareText } from '../../game/profile/share'
 import { ApiError } from '../../net/api'
 import { startRankedDaily } from '../../net/daily'
+import { recordUsage } from '../../net/usage'
 import { fetchDailyBoard } from '../../net/leaderboards'
 import { formatNumber } from '../../screens/format'
 import { Sheet } from '../../ui/Sheet'
@@ -29,11 +30,19 @@ export function DailyPlay({ puzzle, onDone }: { puzzle: DailyPuzzle; onDone: () 
   const { account } = useApp()
   // The date is fixed when the puzzle opens, so playing across midnight stays on one puzzle.
   const [dateKey] = useState(() => todayKey())
+  const counted = useRef(false)
+  const onOpen = useCallback(() => {
+    if (counted.current) return
+    counted.current = true
+    recordUsage('mode:daily')
+  }, [])
   if (account.status === 'checking') return <Waiting onDone={onDone} />
   if (account.status === 'offline') {
-    return <DailyGameView puzzle={puzzle} dateKey={dateKey} onDone={onDone} practice />
+    return (
+      <DailyGameView puzzle={puzzle} dateKey={dateKey} onDone={onDone} onOpen={onOpen} practice />
+    )
   }
-  return <RankedDaily puzzle={puzzle} dateKey={dateKey} onDone={onDone} />
+  return <RankedDaily puzzle={puzzle} dateKey={dateKey} onDone={onDone} onOpen={onOpen} />
 }
 
 type Opening =
@@ -49,10 +58,12 @@ function RankedDaily({
   puzzle,
   dateKey,
   onDone,
+  onOpen,
 }: {
   puzzle: DailyPuzzle
   dateKey: string
   onDone: () => void
+  onOpen: () => void
 }) {
   const [opening, setOpening] = useState<Opening>({ kind: 'loading' })
   const [problem, setProblem] = useState<string | null>(null)
@@ -76,7 +87,9 @@ function RankedDaily({
     case 'loading':
       return <Waiting onDone={onDone} />
     case 'unreachable':
-      return <DailyGameView puzzle={puzzle} dateKey={dateKey} onDone={onDone} practice />
+      return (
+        <DailyGameView puzzle={puzzle} dateKey={dateKey} onDone={onDone} onOpen={onOpen} practice />
+      )
     case 'failed':
       return (
         <Sheet title="Today’s puzzle could not be opened" onClose={onDone}>
@@ -106,11 +119,13 @@ function RankedDaily({
             puzzle={puzzle}
             dateKey={dateKey}
             onDone={onDone}
+            onOpen={onOpen}
             remote={{
               puzzle,
               dateKey,
               initial: opening.reply.view,
               onError: setProblem,
+              onAccepted: () => setProblem(null),
             }}
           />
           {problem && (
@@ -137,16 +152,19 @@ function DailyGameView({
   puzzle,
   dateKey,
   onDone,
+  onOpen,
   remote,
   practice,
 }: {
   puzzle: DailyPuzzle
   dateKey: string
   onDone: () => void
+  onOpen: () => void
   remote?: RemoteDaily
   /** Played here with no server: not ranked. */
   practice?: boolean
 }) {
+  useEffect(onOpen, [onOpen])
   const seed = dailySeed(dateKey, puzzle)
   const dailyGame = useMemo<DailyGame>(
     () => ({

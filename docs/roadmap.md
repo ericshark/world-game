@@ -19,8 +19,8 @@ flags, cities, and states and provinces, then a polish pass. Physical geography 
 | M5        | States and provinces (prototype first)       | Done   | `v2-m5`         |
 | M6        | Polish, offline install, launch pass (2.0.0) | Done   | `v2-m6`, v2.0.0 |
 
-The site is live at <https://world-game-0qhx.onrender.com> on Render's free plan. All v2.0
-milestones (M0–M6) are complete and tagged through `v2.0.0`; hosting upgrades remain deferred.
+The site is live at <https://world-game.ericzwierzynski.dev> on Heroku Basic. All v2.0 milestones
+(M0–M6) are complete and tagged through `v2.0.0`; the always-on hosting move was done on 2026-11-30.
 
 ## Up next
 
@@ -35,8 +35,8 @@ deploys to production**, so pushes need approval.
 ### M0. Production blockers: done (`v2-m0`)
 
 - Untracked the empty `.env`. Merged the duplicate deploy docs into [deployment](deployment.md),
-  which describes what is live on Render. The Fly.io guide is [deploy-fly](deploy-fly.md).
-- `render.yaml` has the four Litestream backup variables (empty until set in Render).
+  which describes what is live.
+- Added the four Litestream backup variables (set on Heroku since 2026-11-30).
 - CI runs on pull requests. Dependabot added.
 - Open owner tasks: see [Needs the owner](#needs-the-owner).
 
@@ -130,22 +130,18 @@ deploys to production**, so pushes need approval.
 - Updated `README`, `design.md`, `decisions.md`, `performance.md`, `security.md` and
   `deployment.md`. Version `2.0.0`.
 
-## Hosting (deferred)
+## Hosting (done 2026-11-30)
 
-Options when ready: an always-on paid Render instance, Fly.io ([deploy-fly](deploy-fly.md)), or
-staying on Render Free. The M0 backups make data survive on any of them; only cold starts and
-dropped rooms differ. See [deployment](deployment.md).
+The site moved to an always-on Heroku Basic dyno, with Litestream backups to Cloudflare R2.
+See [deployment](deployment.md).
 
 ## Needs the owner
 
 - Approve each push to `main` (it deploys) and each Dependabot merge.
-- A Cloudflare R2 bucket, then the four `LITESTREAM_*` values in Render.
 - At least one OAuth app (GitHub or Google) or a Resend sender.
 - Whole-repo security review completed (2026-11-23); fixes landed and remaining trade-offs are
   documented in [security](security.md).
-- `VITE_PRIVACY_CONTACT` is set in `fly.toml` and `render.yaml` (if Render's existing service does
-  not auto-sync Blueprint env vars, ensure `VITE_PRIVACY_CONTACT` is also set in Render's
-  dashboard); have the privacy page text reviewed.
+- `VITE_PRIVACY_CONTACT` is set in `heroku.yml`; have the privacy page text reviewed.
 - Decide later whether certificates should record whether borders were on, for a "borderless seal".
   That needs an extra stored flag.
 - Revisit scoring, the GeoRush ramp, Journey par bands and Duel damage once there is real player
