@@ -49,7 +49,7 @@ export function JourneyGame({ config, seed, daily, onChangeSetup, onHome }: Jour
   const app = useApp()
   const { geo, preferences } = app
   const stage = useGameStage()
-  const intro = useIntro('journey')
+  const intro = useIntro(daily ? 'daily' : 'journey')
   const [draftPin, setDraftPin] = useState<LonLat | null>(null)
   const [showConnections, setShowConnections] = useState(false)
   const { recorded, record, clear: clearRecorded } = useRecordedGame({ daily })

@@ -1,7 +1,6 @@
 import type { Challenge } from '../../game/core/types'
 import type { GeoData } from '../../geo/facts'
 import { Flag } from '../../ui/Flag'
-import { Icon } from '../../ui/Icon'
 
 export interface PromptProps {
   challenge: Challenge
@@ -43,15 +42,16 @@ export function Prompt({
     case 'category':
       return (
         <>
-          <p className="prompt__eyebrow">
-            <Icon name="gem" size={16} /> Think rare
-          </p>
           <h1 className="prompt__text prompt__text--small">{challenge.category.prompt}</h1>
-          {open && answerName && (
-            <p className="prompt__sub">
-              Now find <strong>{answerName}</strong> on the globe
-            </p>
-          )}
+          <p className="prompt__sub">
+            {open && answerName ? (
+              <>
+                Now place <strong>{answerName}</strong> on the globe
+              </>
+            ) : (
+              'Name the rarest valid country'
+            )}
+          </p>
         </>
       )
     case 'capital':

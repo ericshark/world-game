@@ -12,6 +12,7 @@ export function MysterySetup({ onClose, onPlay }: { onClose: () => void; onPlay:
   return (
     <SetupSheet
       mode="Mystery Country"
+      modeKey="mystery"
       note="One hidden country · fewer guesses, more points"
       best={profile.bests[mysteryBestKey(config)]?.score}
       onClose={onClose}

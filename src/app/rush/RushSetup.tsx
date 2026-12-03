@@ -12,6 +12,7 @@ export function RushSetup({ onClose, onPlay }: { onClose: () => void; onPlay: ()
   return (
     <SetupSheet
       mode="GeoRush"
+      modeKey="rush"
       best={profile.bests[rushBestKey(config)]?.score}
       onClose={onClose}
       onPlay={() => {

@@ -24,6 +24,6 @@ describe('backups', () => {
       }),
     )
     expect(restored?.profile.xp).toBe(0)
-    expect(restored?.preferences.units).toBe('km')
+    expect(restored?.preferences.units).toBe('mi')
   })
 })

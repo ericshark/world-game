@@ -1,24 +1,7 @@
-import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
-/**
- * A fingerprint of the country data and textures. They are served from fixed names, so the
- * page asks for them as `?v=<this>`: a browser keeps them until their content changes.
- */
-function assetVersion(): string {
-  const hash = createHash('sha1')
-  const walk = (directory: string) => {
-    for (const name of readdirSync(directory).sort()) {
-      const full = `${directory}/${name}`
-      if (statSync(full).isDirectory()) walk(full)
-      else hash.update(full).update(readFileSync(full))
-    }
-  }
-  for (const directory of ['public/data', 'public/textures']) walk(directory)
-  return hash.digest('hex').slice(0, 10)
-}
+import { assetVersion } from './scripts/asset-version.ts'
 
 // https://vite.dev/config/
 export default defineConfig(({ isSsrBuild }) => ({

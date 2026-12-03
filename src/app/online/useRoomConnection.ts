@@ -46,8 +46,6 @@ function saveSeat(seat: Seat) {
 
 export interface RoomConnection {
   status: 'connecting' | 'open' | 'closed'
-  /** Set once the host has removed this player: the connection stops trying. */
-  kicked: boolean
   room: RoomView | null
   playerId: string | null
   /** Where this player stands in the Quick Duel queue, if they joined it. */
@@ -72,7 +70,6 @@ export function useRoomConnection(
   const [playerId, setPlayerId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [clockOffset, setClockOffset] = useState(0)
-  const [kicked, setKicked] = useState(false)
   const [queue, setQueue] = useState<ActiveQueue | null>(null)
   const [rating, setRating] = useState<RatingNote | null>(null)
   const socketRef = useRef<WebSocket | null>(null)
@@ -152,7 +149,6 @@ export function useRoomConnection(
               clearSeat()
             }
             if (message.code === 'kicked') {
-              setKicked(true)
               closed = true
               socket.close()
             }
@@ -177,5 +173,5 @@ export function useRoomConnection(
     }
   }, [send])
 
-  return { status, kicked, room, playerId, queue, rating, error, clockOffset, send }
+  return { status, room, playerId, queue, rating, error, clockOffset, send }
 }

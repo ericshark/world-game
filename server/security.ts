@@ -4,7 +4,13 @@ import type { ServerConfig } from './config'
 
 /** The headers every response carries, including a content security policy for the page. */
 export function securityHeaders(config: ServerConfig): MiddlewareHandler {
-  const socketOrigin = config.publicOrigin.replace(/^http/, 'ws')
+  const connectOrigins = new Set([config.publicOrigin.replace(/^http/, 'ws')])
+  for (const origin of config.allowedOrigins) {
+    const url = URL.parse(origin)
+    if (!url || !['http:', 'https:'].includes(url.protocol) || url.origin !== origin) continue
+    connectOrigins.add(url.origin)
+    connectOrigins.add(url.origin.replace(/^http/, 'ws'))
+  }
   const https = config.publicOrigin.startsWith('https:')
   const policy = [
     "default-src 'self'",
@@ -15,7 +21,7 @@ export function securityHeaders(config: ServerConfig): MiddlewareHandler {
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
     // The real-time connection must be named: not every browser reads 'self' as ws://.
-    `connect-src 'self' ${socketOrigin}`,
+    `connect-src 'self' ${[...connectOrigins].join(' ')}`,
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
@@ -72,6 +78,8 @@ export function originGuard(config: ServerConfig): MiddlewareHandler {
  * in a header; trusting the header without a proxy would let anyone pick their own address, so it
  * is opt-in. A proxy that appends to `X-Forwarded-For` instead of replacing it (Fly does) leaves
  * the first entry up to the player, so such a proxy's own header is named in `clientIpHeader`.
+ * Naming `x-forwarded-for` itself (Heroku, which has no header of its own) reads the last entry,
+ * the address the proxy appended, since every entry before it is up to the player.
  */
 export function clientIp(
   headers: IncomingHttpHeaders,
@@ -82,8 +90,10 @@ export function clientIp(
     const forwarded = clientIpHeader
       ? headers[clientIpHeader]
       : (headers['cf-connecting-ip'] ?? headers['x-forwarded-for'])
-    const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim()
-    if (first) return first
+    const entries = (Array.isArray(forwarded) ? forwarded.join(',') : forwarded)?.split(',')
+    const pick = clientIpHeader === 'x-forwarded-for' ? entries?.at(-1) : entries?.[0]
+    const address = pick?.trim()
+    if (address) return address
   }
   return remote ?? 'unknown'
 }

@@ -1,0 +1,7 @@
+# Heroku builds the existing Dockerfile (stack: container). Settings live in Heroku config vars;
+# see docs/deployment.md.
+build:
+  docker:
+    web: Dockerfile
+  config:
+    VITE_PRIVACY_CONTACT: ericzwierzynski1@gmail.com

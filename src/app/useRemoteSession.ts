@@ -18,6 +18,7 @@ export interface RemoteDaily {
   initial: unknown
   /** The server could not be reached or refused a move. */
   onError: (message: string) => void
+  onAccepted: () => void
 }
 
 interface Callbacks {
@@ -58,6 +59,7 @@ export function useRemoteSession<Config, State, Event extends { type: string }>(
         try {
           const reply = await sendRankedDaily<State>(target.puzzle, target.dateKey, event)
           if (!reply.changed) return previous
+          target.onAccepted()
           const next = reply.view
           stateRef.current = next
           setState(next)

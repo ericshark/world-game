@@ -6,7 +6,7 @@ import type { SubPackId, SubdivisionPack } from '../../geo/subdivisions'
 import type { ModeRules } from '../../game/core/mode'
 import { roundsDeadline, type RoundsState } from '../../game/core/rounds'
 import { LOCAL_PLAYER, type Challenge, type RoundResult } from '../../game/core/types'
-import type { Units } from '../../game/profile/settings'
+import type { GuideMode, Units } from '../../game/profile/settings'
 import type { StatsByCountry } from '../../game/profile/stats'
 import { frameCountry, frameMany, framePair, randomOverview } from '../../globe/framing'
 import { FactCard } from '../../ui/FactCard'
@@ -62,8 +62,8 @@ export interface RoundGameProps<Config, State extends RoundModeState> {
   /** Shown in the HUD and on the results screen. */
   mode: string
   subtitle: string
-  /** Remembers whether the "How to play" card has been seen. */
-  introKey: string
+  /** Which Settings guide replay this game consumes. */
+  introKey: GuideMode | 'tutorial'
   howTo: HowToStep[]
   night?: boolean
   roundTimeMs: number | null

@@ -2,7 +2,16 @@ import { Html, Line } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { geoDistance, geoInterpolate } from 'd3-geo'
 import { useMemo, useRef, type ComponentRef } from 'react'
-import { Color, DoubleSide, Group, Mesh, Quaternion, Vector3 } from 'three'
+import {
+  BackSide,
+  Color,
+  DoubleSide,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  Quaternion,
+  Vector3,
+} from 'three'
 import type { PinShape, TrailStyle } from '../game/profile/cosmetics'
 import type { LonLat } from '../geo/coords'
 import { easeOutCubic, useReducedMotion } from '../ui/motion'
@@ -12,19 +21,25 @@ import { TARGET_COLOR, type ArcSpec, type GlobeScene, type MarkerSpec } from './
 
 const ARC_SAMPLES = 64
 const UP = new Vector3(0, 1, 0)
-const PIN_DROP_MS = 380
-const ARC_DRAW_MS = 700
-/** How high a pin starts its drop, in globe radii. */
-const PIN_DROP_HEIGHT = 0.06
+const PIN_DROP_MS = 280
+const RIPPLE_MS = 420
+const ARC_DRAW_MS = 680
+/** How high the beacon head/mast starts its drop, in globe radii. */
+const PIN_DROP_HEIGHT = 0.045
 /** Labels on the far side of the globe, or right at its edge, are hidden. */
 const LABEL_MIN_FACING = 0.25
 const MARKER_COLORS: Record<MarkerSpec['kind'], string> = {
-  city: '#ffffff',
-  major: '#7dd3fc',
-  start: '#bfe0ff',
+  city: '#eef3fa',
+  major: '#64b5f6',
+  start: '#93c5fd',
   goal: TARGET_COLOR,
 }
 const toCamera = new Vector3()
+
+function zoomScale(cameraDistance: number): number {
+  const zoom = Math.min(1, Math.max(0, (cameraDistance - 1) / (MAX_CAMERA_DISTANCE - 1)))
+  return 0.24 + 0.76 * Math.pow(zoom, 0.85)
+}
 
 /** The pins, arcs and labelled markers of a scene. */
 export function Markers({
@@ -57,7 +72,7 @@ export function Markers({
   )
 }
 
-/** A dot on the surface with a name beside it, hidden when it turns away from the camera. */
+/** A flat surface reticle with a sharp HUD callout tag, hidden when it turns away from the camera. */
 function PlaceMarker({ at, label, kind }: MarkerSpec) {
   const group = useRef<Group>(null)
   const text = useRef<HTMLSpanElement>(null)
@@ -67,8 +82,7 @@ function PlaceMarker({ at, label, kind }: MarkerSpec) {
   }, [at])
 
   useFrame(({ camera }) => {
-    const zoom = (camera.position.length() - 1) / (MAX_CAMERA_DISTANCE - 1)
-    group.current?.scale.setScalar(0.35 + 0.65 * zoom)
+    group.current?.scale.setScalar(zoomScale(camera.position.length()))
     if (!text.current) return
     const facing = toCamera.copy(camera.position).normalize().dot(normal)
     text.current.style.opacity = facing > LABEL_MIN_FACING ? '1' : '0'
@@ -76,8 +90,13 @@ function PlaceMarker({ at, label, kind }: MarkerSpec) {
 
   return (
     <group ref={group} position={normal} quaternion={quaternion}>
-      <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
-        <ringGeometry args={kind === 'major' ? [0.0045, 0.0085, 20] : [0.006, 0.011, 24]} />
+      {/* Dark contrast halo for legibility on bright terrain */}
+      <mesh position={[0, 0.0018, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
+        <circleGeometry args={[kind === 'major' ? 0.0088 : 0.0112, 20]} />
+        <meshBasicMaterial color="#050914" transparent opacity={0.68} depthWrite={false} />
+      </mesh>
+      <mesh position={[0, 0.0021, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
+        <ringGeometry args={kind === 'major' ? [0.0042, 0.0074, 20] : [0.0055, 0.0094, 24]} />
         <meshBasicMaterial color={MARKER_COLORS[kind]} toneMapped={false} />
       </mesh>
       <Html position={[0, 0.02, 0]} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
@@ -90,11 +109,16 @@ function PlaceMarker({ at, label, kind }: MarkerSpec) {
 }
 
 /**
- * A pin standing on the surface. It drops in with a little bounce, and shrinks as the camera
- * zooms in so it stays readable.
+ * Precision HUD Beacon pin:
+ * - Surface anchor reticle + center pinpoint dot marks the exact clicked lat/lon
+ * - Expanding crisp shockwave ripple confirms placement
+ * - Tapered mast + dark-rimmed geometric beacon head honors all cosmetic colors & shapes
  */
 function Pin({ at, color, shape }: { at: LonLat; color: string; shape: PinShape }) {
-  const group = useRef<Group>(null)
+  const root = useRef<Group>(null)
+  const mast = useRef<Group>(null)
+  const rippleMesh = useRef<Mesh>(null)
+  const rippleMat = useRef<MeshBasicMaterial>(null)
   const placedAt = useRef<number | null>(null)
   const reducedMotion = useReducedMotion()
   const { normal, quaternion } = useMemo(() => {
@@ -103,59 +127,145 @@ function Pin({ at, color, shape }: { at: LonLat; color: string; shape: PinShape 
   }, [at])
 
   useFrame(({ camera, invalidate }) => {
-    if (!group.current) return
+    if (!root.current) return
     placedAt.current ??= performance.now()
-    const zoom = (camera.position.length() - 1) / (MAX_CAMERA_DISTANCE - 1)
-    const scale = 0.35 + 0.65 * zoom
-    group.current.scale.setScalar(scale)
-    const t = reducedMotion ? 1 : Math.min(1, (performance.now() - placedAt.current) / PIN_DROP_MS)
-    const height = PIN_DROP_HEIGHT * scale * (1 - bounce(t))
-    group.current.position.copy(normal).multiplyScalar(1 + height)
-    if (t < 1) invalidate()
+    const elapsed = performance.now() - placedAt.current
+    const scale = zoomScale(camera.position.length())
+    root.current.scale.setScalar(scale)
+
+    const dropT = reducedMotion ? 1 : Math.min(1, elapsed / PIN_DROP_MS)
+    if (mast.current) {
+      mast.current.position.y = PIN_DROP_HEIGHT * (1 - easeOutCubic(dropT))
+    }
+
+    const rippleT = reducedMotion ? 1 : Math.min(1, elapsed / RIPPLE_MS)
+    if (rippleMesh.current && rippleMat.current) {
+      if (rippleT >= 1) {
+        rippleMesh.current.visible = false
+      } else {
+        rippleMesh.current.visible = true
+        const eased = easeOutCubic(rippleT)
+        rippleMesh.current.scale.setScalar(1 + eased * 2.2)
+        rippleMat.current.opacity = 0.8 * (1 - eased)
+      }
+    }
+
+    if (dropT < 1 || rippleT < 1) invalidate()
   })
 
   return (
-    <group ref={group} position={normal} quaternion={quaternion}>
-      <mesh position={[0, 0.02, 0]} raycast={() => null}>
-        <cylinderGeometry args={[0.0025, 0.0025, 0.04, 8]} />
-        <meshBasicMaterial color="#f5f5f5" />
+    <group ref={root} position={normal} quaternion={quaternion}>
+      {/* Ground precision reticle (stays anchored to exact surface coordinate) */}
+      <mesh position={[0, 0.0017, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
+        <circleGeometry args={[0.0125, 24]} />
+        <meshBasicMaterial color="#050914" transparent opacity={0.72} depthWrite={false} />
       </mesh>
-      <PinHead shape={shape} color={color} />
+      <mesh position={[0, 0.0021, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
+        <ringGeometry args={[0.0076, 0.0104, 24]} />
+        <meshBasicMaterial color={color} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, 0.0023, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
+        <circleGeometry args={[0.0026, 16]} />
+        <meshBasicMaterial color="#ffffff" toneMapped={false} />
+      </mesh>
+
+      {/* One-shot placement shockwave ring */}
+      <mesh
+        ref={rippleMesh}
+        position={[0, 0.002, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        raycast={() => null}
+      >
+        <ringGeometry args={[0.0095, 0.0115, 28]} />
+        <meshBasicMaterial
+          ref={rippleMat}
+          color={color}
+          transparent
+          opacity={0.8}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+
+      {/* Tapered precision mast & contrasted HUD beacon head */}
+      <group ref={mast}>
+        <mesh position={[0, 0.02, 0]} raycast={() => null}>
+          <cylinderGeometry args={[0.0024, 0.0009, 0.036, 8]} />
+          <meshBasicMaterial color="#050914" />
+        </mesh>
+        <mesh position={[0, 0.02, 0]} raycast={() => null}>
+          <cylinderGeometry args={[0.0015, 0.0005, 0.036, 8]} />
+          <meshBasicMaterial color="#eef3fa" toneMapped={false} />
+        </mesh>
+        <PinHead shape={shape} color={color} />
+      </group>
     </group>
   )
 }
 
-/** The top of a pin, in the shape the player picked. */
+/** Contrasted geometric beacon head honoring all 4 cosmetic pin shapes and 7 pin colors. */
 function PinHead({ shape, color }: { shape: PinShape; color: string }) {
-  const material = <meshBasicMaterial color={color} toneMapped={false} side={DoubleSide} />
+  const core = <meshBasicMaterial color={color} toneMapped={false} side={DoubleSide} />
+  const outline = <meshBasicMaterial color="#050914" side={BackSide} />
+
   switch (shape) {
     case 'diamond':
       return (
-        <mesh position={[0, 0.048, 0]} scale={[1, 1.4, 1]} raycast={() => null}>
-          <octahedronGeometry args={[0.012]} />
-          {material}
-        </mesh>
+        <group position={[0, 0.047, 0]}>
+          <mesh scale={[1.22, 1.72, 1.22]} raycast={() => null}>
+            <octahedronGeometry args={[0.011]} />
+            {outline}
+          </mesh>
+          <mesh scale={[1, 1.48, 1]} raycast={() => null}>
+            <octahedronGeometry args={[0.011]} />
+            {core}
+          </mesh>
+        </group>
       )
     case 'ring':
       return (
-        <mesh position={[0, 0.05, 0]} raycast={() => null}>
-          <torusGeometry args={[0.01, 0.0035, 10, 24]} />
-          {material}
-        </mesh>
+        <group position={[0, 0.048, 0]}>
+          <mesh raycast={() => null}>
+            <torusGeometry args={[0.0105, 0.0044, 10, 24]} />
+            <meshBasicMaterial color="#050914" />
+          </mesh>
+          <mesh raycast={() => null}>
+            <torusGeometry args={[0.0105, 0.0026, 10, 24]} />
+            {core}
+          </mesh>
+          <mesh raycast={() => null}>
+            <octahedronGeometry args={[0.0036]} />
+            <meshBasicMaterial color="#ffffff" toneMapped={false} />
+          </mesh>
+        </group>
       )
     case 'flag':
       return (
-        <mesh position={[0.011, 0.034, 0]} raycast={() => null}>
-          <planeGeometry args={[0.02, 0.013]} />
-          {material}
-        </mesh>
+        <group position={[0, 0.038, 0]}>
+          {/* Sharp angular pennant with dark contrast rim */}
+          <mesh position={[0.012, 0, -0.0006]} raycast={() => null}>
+            <planeGeometry args={[0.024, 0.014]} />
+            <meshBasicMaterial color="#050914" side={DoubleSide} />
+          </mesh>
+          <mesh position={[0.012, 0, 0]} raycast={() => null}>
+            <planeGeometry args={[0.021, 0.011]} />
+            {core}
+          </mesh>
+        </group>
       )
     default:
+      // Classic: sharp faceted HUD beacon prism with dark contrast collar
       return (
-        <mesh position={[0, 0.045, 0]} raycast={() => null}>
-          <sphereGeometry args={[0.011, 16, 12]} />
-          {material}
-        </mesh>
+        <group position={[0, 0.044, 0]}>
+          <mesh scale={1.24} raycast={() => null}>
+            <octahedronGeometry args={[0.0105, 1]} />
+            {outline}
+          </mesh>
+          <mesh raycast={() => null}>
+            <octahedronGeometry args={[0.0105, 1]} />
+            {core}
+          </mesh>
+        </group>
       )
   }
 }
@@ -173,15 +283,12 @@ function Arc({ from, to, color = '#ffffff', arrow = false, style = 'solid' }: Ar
     if (!line.current) return
     drawnFrom.current ??= performance.now()
     const t = reducedMotion ? 1 : Math.min(1, (performance.now() - drawnFrom.current) / ARC_DRAW_MS)
-    // Line2 draws one instance per segment, so drawing fewer reveals the arc progressively.
     line.current.geometry.instanceCount = Math.max(1, Math.ceil(easeOutCubic(t) * ARC_SAMPLES))
     if (head.current) head.current.visible = t >= 1
     if (t < 1) invalidate()
   })
-  // The arrowhead keeps its size on screen, like the pins.
   useFrame(({ camera }) => {
-    const zoom = (camera.position.length() - 1) / (MAX_CAMERA_DISTANCE - 1)
-    head.current?.scale.setScalar(0.35 + 0.65 * zoom)
+    head.current?.scale.setScalar(zoomScale(camera.position.length()))
   })
 
   const { points, tip, tipQuaternion } = useMemo(() => {
@@ -236,11 +343,4 @@ function trailColors(style: TrailStyle, color: string): [number, number, number]
         : new Color().setHSL(t * 0.8, 0.9, 0.62)
     return [point.r, point.g, point.b]
   })
-}
-
-/** Ease-out with a small bounce at the end, for pins landing. */
-function bounce(t: number): number {
-  if (t < 0.7) return easeOutCubic(t / 0.7)
-  const settle = (t - 0.7) / 0.3
-  return 1 + Math.sin(settle * Math.PI) * 0.12 * (1 - settle)
 }

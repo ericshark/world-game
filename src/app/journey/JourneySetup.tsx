@@ -21,6 +21,7 @@ export function JourneySetup({ onClose, onPlay }: { onClose: () => void; onPlay:
   return (
     <SetupSheet
       mode="World Journey"
+      modeKey="journey"
       note={config.kind === 'quick' ? 'A random journey of 5–9 steps' : undefined}
       best={profile.bests[journeyBestKey(config)]?.score}
       onClose={onClose}

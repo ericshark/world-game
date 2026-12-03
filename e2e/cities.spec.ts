@@ -39,13 +39,13 @@ test('Pinpoint Cities lazy-loads cities.json, plays a round, and stores stats in
   expect(cityRequests).toHaveLength(0)
 
   await page.getByRole('button', { name: /^Pinpoint/ }).click()
-  const setup = page.getByRole('dialog')
+  const setup = page.getByTestId('mode-setup')
   await setup.getByRole('radio', { name: 'Cities', exact: true }).click()
   await expect(setup.getByText(/cities in the pool/)).toBeVisible()
   await expect(setup.getByRole('switch', { name: 'Skip micro-states' })).toBeHidden()
   expect(cityRequests).toHaveLength(1)
 
-  await setup.getByRole('button', { name: 'Play', exact: true }).click()
+  await setup.getByRole('button', { name: 'Start Game', exact: true }).click()
   await waitForQuiz(page)
 
   const { targetId } = await snapshot(page)

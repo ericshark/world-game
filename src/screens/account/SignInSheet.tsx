@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useApp } from '../../app/AppContext'
-import { Sheet } from '../../ui/Sheet'
+import { SidePanel } from '../../ui/SidePanel'
 
 /** Sign in by emailed link, or with Google or GitHub when the server offers them. */
 export function SignInSheet({ onClose }: { onClose: () => void }) {
@@ -21,7 +21,12 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Sheet eyebrow="Account" title="Sign in" onClose={onClose}>
+    <SidePanel
+      title="Sign in"
+      subtitle="Sync your progress, streaks, and ratings across devices."
+      backLabel="Settings"
+      onBack={onClose}
+    >
       <p className="sheet__text">
         Signing in keeps your progress safe and shares it between your devices. You can keep playing
         as a guest without it.
@@ -73,6 +78,6 @@ export function SignInSheet({ onClose }: { onClose: () => void }) {
           )}
         </div>
       )}
-    </Sheet>
+    </SidePanel>
   )
 }

@@ -1,8 +1,8 @@
 import { useState } from 'react'
+import { play } from '../../audio/sound'
 import { ROOM_CODE_LENGTH } from '../../net/protocol'
-import { Sheet } from '../../ui/Sheet'
+import { SidePanel } from '../../ui/SidePanel'
 import { useApp } from '../AppContext'
-import { HomeScreen } from '../../screens/HomeScreen'
 
 /** Start a private room, or join a friend's with their code. */
 export function OnlineScreen({ onClose }: { onClose: () => void }) {
@@ -11,74 +11,86 @@ export function OnlineScreen({ onClose }: { onClose: () => void }) {
   const validCode = code.length === ROOM_CODE_LENGTH
 
   return (
-    <>
-      <HomeScreen />
-      <Sheet eyebrow="World Battle" title="Play with friends" onClose={onClose}>
-        <p className="sheet__text">
-          Make a private room and share its code. Everyone plays the same rounds at the same time;
-          answers stay secret until all are in.
-        </p>
-        <label className="text-field">
-          <span>Your name</span>
-          <input
-            type="text"
-            value={preferences.playerName}
-            maxLength={20}
-            placeholder="Your name"
-            onChange={(event) => setPreferences({ playerName: event.target.value })}
-          />
-        </label>
+    <SidePanel
+      title="Play online"
+      subtitle="Private rooms with friends or live Quick Duel matchmaking."
+      backLabel="Home"
+      onBack={onClose}
+    >
+      <p className="sheet__text">
+        Everyone plays the same rounds at the same time; answers stay secret until all are in.
+      </p>
+      <label className="text-field">
+        <span>Your name</span>
+        <input
+          type="text"
+          value={preferences.playerName}
+          maxLength={20}
+          placeholder="Your name"
+          onChange={(event) => setPreferences({ playerName: event.target.value })}
+        />
+      </label>
+      <div className="online-actions">
         <button
           type="button"
           className="button button--primary button--large"
           disabled={!preferences.playerName.trim()}
-          onClick={() => navigate({ name: 'room', code: 'NEW' })}
+          onClick={() => {
+            play('uiSelect')
+            navigate({ name: 'room', code: 'NEW' })
+          }}
         >
           Create a room
         </button>
         {account.status === 'ready' && (
           <button
             type="button"
-            className="button button--large"
+            className="button button--ghost button--large"
             disabled={!preferences.playerName.trim()}
-            onClick={() => navigate({ name: 'room', code: 'QUICK' })}
+            onClick={() => {
+              play('uiSelect')
+              navigate({ name: 'room', code: 'QUICK' })
+            }}
           >
             Quick Duel · find an opponent
           </button>
         )}
-        <form
-          className="join-form"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (validCode && preferences.playerName.trim()) navigate({ name: 'room', code })
-          }}
+      </div>
+      <form
+        className="join-form"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (validCode && preferences.playerName.trim()) {
+            play('uiSelect')
+            navigate({ name: 'room', code })
+          }
+        }}
+      >
+        <label className="text-field">
+          <span>Or join with a code</span>
+          <input
+            type="text"
+            value={code}
+            maxLength={ROOM_CODE_LENGTH}
+            placeholder="ABCDE"
+            autoCapitalize="characters"
+            onChange={(event) => setCode(event.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
+          />
+        </label>
+        <button
+          type="submit"
+          className="button button--ghost"
+          disabled={!validCode || !preferences.playerName.trim()}
         >
-          <label className="text-field">
-            <span>Or join with a code</span>
-            <input
-              type="text"
-              value={code}
-              maxLength={ROOM_CODE_LENGTH}
-              placeholder="ABCDE"
-              autoCapitalize="characters"
-              onChange={(event) => setCode(event.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
-            />
-          </label>
-          <button
-            type="submit"
-            className="button"
-            disabled={!validCode || !preferences.playerName.trim()}
-          >
-            Join
-          </button>
-        </form>
-        {import.meta.env.DEV && (
-          <p className="field__hint">
-            Online play needs the battle server running (<code>npm run server</code>). Friends on
-            the same network can join through your computer's address.
-          </p>
-        )}
-      </Sheet>
-    </>
+          Join
+        </button>
+      </form>
+      {import.meta.env.DEV && (
+        <p className="field__hint">
+          Online play needs the battle server running (<code>npm run server</code>). Friends on the
+          same network can join through your computer&apos;s address.
+        </p>
+      )}
+    </SidePanel>
   )
 }
